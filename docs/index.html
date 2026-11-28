@@ -491,7 +491,12 @@ footer{background:var(--ink);border-top:1px solid rgba(231,212,154,.13);padding:
   transform:rotateY(-13deg) rotateX(5deg);
   box-shadow:0 54px 90px -46px rgba(0,0,0,.96),0 0 0 1px rgba(231,212,154,.3);transition:transform .9s var(--ease)}
 .vault-card:hover .inner{transform:rotateY(-3deg) rotateX(1deg)}
-.vault-card .inner img{width:100%;display:block}
+.vault-card .inner img{width:100%;display:block;transition:opacity .6s}
+.vault-card .inner.has3d img{opacity:0}
+.vault-card .card3d{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:2;
+  opacity:0;transition:opacity .7s var(--ease);cursor:grab;touch-action:none}
+.vault-card .card3d.ready{opacity:1}
+.vault-card .sheen{z-index:3}
 .vault-card .sheen{position:absolute;inset:0;background:linear-gradient(115deg,transparent 34%,rgba(255,255,255,.18) 48%,transparent 62%);
   transform:translateX(-130%);transition:transform 1.15s var(--ease)}
 .vault-card:hover .sheen{transform:translateX(130%)}
@@ -565,7 +570,7 @@ footer{background:var(--ink);border-top:1px solid rgba(231,212,154,.13);padding:
 @media (max-width:760px){.steps{grid-template-columns:1fr}.view-head{padding:120px 0 0}}
 </style>
 <noscript><style>.view{display:block}</style></noscript>
-<script src="assets/auth.js?v=20261121e"></script>
+<script src="assets/auth.js?v=20261128a"></script>
 <style id="auth-style">.auth-chip{display:inline-flex;align-items:center;gap:6px;flex:0 1 auto;min-width:0;max-width:120px;font-size:11.5px;letter-spacing:.04em;color:rgba(243,238,228,.72);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.auth-chip:before{content:"";width:5px;height:5px;border-radius:50%;background:#C9A227;flex:none}.auth-out{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;height:30px;margin-left:10px;padding:0 13px;border-radius:999px;border:1px solid rgba(201,162,39,.32);background:transparent;color:rgba(243,238,228,.72);font:inherit;font-size:11.5px;font-weight:500;letter-spacing:.08em;cursor:pointer;transition:background .18s,border-color .18s,color .18s;line-height:1}.auth-out:hover{background:rgba(201,162,39,.12);border-color:rgba(201,162,39,.65);color:#EBD9A4}.auth-in{color:#EBD9A4!important}.auth-in:hover{color:#fff!important}.auth-life{font-weight:500}@media(max-width:760px){.auth-chip{max-width:64px}.auth-out{margin-left:6px;padding:0 10px;height:28px;font-size:11px}}</style></head>
 <body>
 <div class="progress" id="prog" aria-hidden="true" style="width: 26.46%;"></div>
@@ -1652,7 +1657,7 @@ footer{background:var(--ink);border-top:1px solid rgba(231,212,154,.13);padding:
       <div class="vault-card reveal">
         <span class="halo" aria-hidden="true"></span>
         <div class="inner">
-          <img src="assets/cards/sands_apex_chairman.webp" alt="金沙中国 · 御匾主席卡" width="496" height="314" loading="lazy">
+          <img src="assets/img/member-card-3d.png" alt="金沙中国 · 御匾主席卡 · Blender 3D 模型" width="496" height="314" loading="lazy">
           <span class="sheen" aria-hidden="true"></span>
           <span class="tagline">Paiza Chairman · 御匾主席卡 · 顶层邀约</span>
         </div>
@@ -2364,5 +2369,15 @@ footer{background:var(--ink);border-top:1px solid rgba(231,212,154,.13);padding:
 })();
 </script>
 
+<!-- 会籍视图 3D 会员卡（Blender 模型 + three.js，失败则回退静态图） -->
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module" src="assets/card3d.js?v=20261121a"></script>
 
 </body></html>
