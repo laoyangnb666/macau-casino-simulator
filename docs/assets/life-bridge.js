@@ -17,7 +17,7 @@
   var L = window.BJLife;
   var s = L.load();
   if (!s) { location.replace('life.html'); return; }
-  if (s.ending) { location.replace('life.html'); return; }
+  if (s.ending || s.pending) { location.replace('life.html'); return; }
 
   document.documentElement.classList.add('life-mode');
 

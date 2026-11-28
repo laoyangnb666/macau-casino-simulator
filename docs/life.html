@@ -10,8 +10,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Inter:wght@300;400;500;600;700&family=Noto+Serif+SC:wght@400;600&display=swap" rel="stylesheet">
 <link rel="icon" href="assets/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/life.css?v=20261121b">
-<script src="assets/auth.js?v=20261121e"></script>
+<link rel="stylesheet" href="assets/life.css?v=20261128a">
+<script src="assets/auth.js?v=20261128a"></script>
 </head>
 <body class="lifepage">
 <div class="life-bg" aria-hidden="true"></div>
@@ -24,6 +24,7 @@
     </a>
     <div class="nav-links">
       <a href="index.html">首页</a>
+      <a href="lobby.html" class="auth-lobby">游戏大厅</a>
       <a href="life.html" class="on auth-life">人生模式</a>
       <a href="blackjack.html">21 点</a>
       <a href="baccarat.html">百家乐</a>
@@ -42,8 +43,9 @@
       <div class="life-kick">Life Simulation · 第二人生</div>
       <h1>这一世，<em>从哪张牌开始？</em></h1>
       <p>
-        八种身世，八套起点。现金、收入、债务、健康、声望与赌瘾各不相同。
-        每个月有 3 个行动点：工作、投资、进修、社交、休养、还债，或者走进真正的赌桌。
+        十二种身世，十二套起点。现金、收入、债务、健康、声望与赌瘾各不相同。
+        每个月有 3 个行动点：打工、投资、进修、社交、休养、就医、度假、戒断、贷款、还债，或者走进真正的赌桌。
+        月底会结算工资、租金、利息与家庭开销，累积资历可以升职，随机事件里有些事必须你自己拿主意。
         赌桌规则、赔率、限红与厅房准入全部沿用游戏本体，人生模式只决定你带多少钱进去、输赢之后怎么活。
       </p>
     </div>
@@ -84,6 +86,7 @@
             </div>
           </div>
           <div class="goalbox" id="goalBox" style="margin-top:12px"></div>
+          <div class="ov-extra" id="ovExtra"></div>
         </div>
         <div class="attrs" id="attrBox"></div>
       </div>
@@ -98,60 +101,101 @@
       <div class="act-note">
         本月剩余行动点 <b id="actAp">3</b> · 每个行动消耗 1 点 · 用完后结束本月进入结算
       </div>
-      <div class="act-grid">
-        <div class="act">
-          <h4>打工 / 经营 <span>WORK</span></h4>
-          <p>用一个月里剩下的时间加班或接活，拿到固定收入之外的一笔现金；消耗健康与心情。</p>
-          <button class="btn btn-act" data-act="work">去做</button>
-        </div>
-        <div class="act">
-          <h4>投资 <span>INVEST</span></h4>
-          <p>投入一笔现金。保守档胜率更高，激进档波动更大；投资能力随经验提升。</p>
-          <div class="row">
-            <input id="invAmount" type="number" min="10000" step="10000" placeholder="金额 MOP">
-            <select id="invRisk">
-              <option value="low">保守</option>
-              <option value="high">激进</option>
-            </select>
+
+      <div class="act-group">
+        <h3>赚钱 <small>EARN</small></h3>
+        <div class="act-grid">
+          <div class="act">
+            <h4>打工 / 经营 <span>WORK</span></h4>
+            <p>用一个月里剩下的时间加班或接活，拿到固定收入之外的一笔现金；消耗健康与心情，同时累积升职资历。</p>
+            <button class="btn btn-act" data-act="work">去做</button>
           </div>
-          <button class="btn btn-act" data-act="invest">投入</button>
+          <div class="act">
+            <h4>投资 <span>INVEST</span></h4>
+            <p>投入一笔现金。保守档胜率更高，激进档波动更大；投资能力随经验提升。</p>
+            <div class="row">
+              <input id="invAmount" type="number" min="10000" step="10000" placeholder="金额 MOP">
+              <select id="invRisk">
+                <option value="low">保守</option>
+                <option value="high">激进</option>
+              </select>
+            </div>
+            <button class="btn btn-act" data-act="invest">投入</button>
+          </div>
+          <div class="act">
+            <h4>进修 <span>STUDY</span></h4>
+            <p>花钱上课，随机提升经营、投资或社交能力，让后续收益更高，也能加快晋升。</p>
+            <button class="btn btn-act" data-act="learn">进修</button>
+          </div>
         </div>
-        <div class="act">
-          <h4>进修 <span>STUDY</span></h4>
-          <p>花钱上课，随机提升经营、投资或社交能力，让后续收益更高。</p>
-          <button class="btn btn-act" data-act="learn">进修</button>
+      </div>
+
+      <div class="act-group">
+        <h3>生活 <small>LIVE</small></h3>
+        <div class="act-grid">
+          <div class="act">
+            <h4>社交 <span>SOCIAL</span></h4>
+            <p>请客、赴局、混圈子。提升人脉与声望，某些身世有额外加成；单身且人脉够广时，可能遇到一个人。</p>
+            <button class="btn btn-act" data-act="social">去社交</button>
+          </div>
+          <div class="act">
+            <h4>休养 <span>REST</span></h4>
+            <p>停一段时间不进赌场。恢复健康与心情，并降低赌瘾。不花钱。</p>
+            <button class="btn btn-act" data-act="rest">休息一个月</button>
+          </div>
+          <div class="act">
+            <h4>就医健身 <span>FITNESS</span></h4>
+            <p>体检、理疗、请私教。健康 +14、心情 +3，是健康见底时最快的补救。</p>
+            <button class="btn btn-act" data-act="fitness">去保养身体</button>
+          </div>
+          <div class="act">
+            <h4>出门度假 <span>TRAVEL</span></h4>
+            <p>离开澳门一个月。心情 +15、健康 +6、赌瘾 −8，比休养更能把脑子里的牌桌赶出去。</p>
+            <button class="btn btn-act" data-act="travel">离开一个月</button>
+          </div>
+          <div class="act">
+            <h4>戒断治疗 <span>REHAB</span></h4>
+            <p>住进戒断中心，交出手机。花费 60,000 MOP，赌瘾 −25、心情 −8，并解锁「戒赌重生」结局线。</p>
+            <button class="btn btn-act" data-act="rehab">住进去</button>
+          </div>
         </div>
-        <div class="act">
-          <h4>社交 <span>SOCIAL</span></h4>
-          <p>请客、赴局、混圈子。提升人脉与声望，某些身世有额外加成。</p>
-          <button class="btn btn-act" data-act="social">去社交</button>
+      </div>
+
+      <div class="act-group">
+        <h3>财务 <small>FINANCE</small></h3>
+        <div class="act-grid">
+          <div class="act">
+            <h4>银行贷款 <span>LOAN</span></h4>
+            <p>正规渠道，月息 0.8%，远低于叠码仔。额度由收入、资产、声望与人脉决定。</p>
+            <div class="row"><input id="loanAmount" type="number" min="1" step="10000" placeholder="借款金额 MOP"></div>
+            <small class="acthint" id="loanHint">可借额度 —</small>
+            <button class="btn btn-act" data-act="loan">申请放款</button>
+          </div>
+          <div class="act">
+            <h4>还债 <span>REPAY</span></h4>
+            <p>用现金偿还债务，减少每月利息。优先偿还排在最前的一笔。还清后心情与声望都会回升。</p>
+            <div class="row"><input id="repayAmount" type="number" min="1" step="10000" placeholder="还款金额 MOP"></div>
+            <button class="btn btn-act" data-act="repay">还款</button>
+          </div>
+          <div class="act">
+            <h4>购置 / 变卖资产 <span>ASSETS</span></h4>
+            <p>八种资产：物业、跑车、游艇、艺术品与股份。首付 30% 即可按揭，也可以按估值 85% 变卖套现。</p>
+            <button class="btn btn-act" data-goto="assets">去资产页</button>
+          </div>
+          <div class="act">
+            <h4>去赌场 <span>CASINO</span></h4>
+            <p>带上全部随身现金进入真实盘面。每一局净输赢都会实时写回人生现金。</p>
+            <button class="btn btn-act" data-goto="casino">选择赌桌</button>
+          </div>
         </div>
-        <div class="act">
-          <h4>休养 <span>REST</span></h4>
-          <p>停一段时间不进赌场。恢复健康与心情，并降低赌瘾。</p>
-          <button class="btn btn-act" data-act="rest">休息一个月</button>
+      </div>
+
+      <div class="turnend">
+        <div class="txt">
+          <b>结束本月</b>
+          <small>结算工资、租金、家庭开销与债务利息，累积资历可能升职，并触发随机事件或需要你抉择的路口。</small>
         </div>
-        <div class="act">
-          <h4>还债 <span>REPAY</span></h4>
-          <p>用现金偿还债务，减少每月利息。还清后心情与声望都会回升。</p>
-          <div class="row"><input id="repayAmount" type="number" min="1" step="10000" placeholder="还款金额 MOP"></div>
-          <button class="btn btn-act" data-act="repay">还款</button>
-        </div>
-        <div class="act">
-          <h4>购置资产 <span>BUY</span></h4>
-          <p>公寓、商铺、跑车或创业股份。首付 30% 即可按揭，租金与分红按月计入。</p>
-          <button class="btn btn-act" data-goto="assets">去资产页</button>
-        </div>
-        <div class="act">
-          <h4>去赌场 <span>CASINO</span></h4>
-          <p>带上全部随身现金进入真实盘面。每一局净输赢都会实时写回人生现金。</p>
-          <button class="btn btn-act" data-goto="casino">选择赌桌</button>
-        </div>
-        <div class="act">
-          <h4>结束本月 <span>END MONTH</span></h4>
-          <p>结算工资、开销、利息与健康，推进到下一个月。每月最多做 3 件事。</p>
-          <button class="btn btn-dark" id="endMonthBtn">结束本月</button>
-        </div>
+        <button class="btn btn-dark" id="endMonthBtn">结束本月 →</button>
       </div>
     </div>
 
@@ -188,9 +232,18 @@
 
     <!-- 图鉴 -->
     <div class="lpane" id="pane-dex">
+      <div class="dex-head">
+        <h3>结局图鉴 <small>ENDINGS</small></h3>
+        <span class="dex-count" id="endCount">0 / 14</span>
+      </div>
       <div class="end-grid" id="endGrid"></div>
+      <div class="dex-head" style="margin-top:24px">
+        <h3>成就墙 <small>ACHIEVEMENTS</small></h3>
+        <span class="dex-count" id="achCount">0 / 16</span>
+      </div>
+      <div class="ach-grid" id="achGrid"></div>
       <div class="dexfoot">
-        <div class="note">结局达成后自动记入图鉴，跨周目保留。重开人生会清空当前存档，但不会清空图鉴。</div>
+        <div class="note">结局与成就都在达成时自动记录，跨周目保留。重开人生会清空当前存档，但不会清空图鉴与成就墙。</div>
         <button class="btn btn-ghost" id="quitBtn">主动收手 · 结束这一世</button>
         <button class="btn btn-dark" id="restartBtn">重开人生</button>
       </div>
@@ -201,7 +254,7 @@
 <div class="lifemodal" id="modal" hidden><div class="box" id="modalBox"></div></div>
 <div class="lifetoast" id="toast"></div>
 
-<script src="assets/life-core.js?v=20261121e"></script>
-<script src="assets/life.js?v=20261121e"></script>
+<script src="assets/life-core.js?v=20261128a"></script>
+<script src="assets/life.js?v=20261128a"></script>
 </body>
 </html>

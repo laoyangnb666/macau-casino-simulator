@@ -8,9 +8,10 @@
 (function () {
   'use strict';
 
-  var VERSION = 1;
+  var VERSION = 2;
   var SAVE = 'bj.life.v1.';
   var DEX = 'bj.life.dex.v1.';
+  var ACH = 'bj.life.ach.v1.';
   var START = { year: 2026, month: 11 };
   var AP_PER_MONTH = 3;
 
@@ -25,6 +26,7 @@
   }
   function key(u) { return SAVE + (u || user()); }
   function dexKey(u) { return DEX + (u || user()); }
+  function achKey(u) { return ACH + (u || user()); }
 
   /* ---------------- 八种开局身世 ---------------- */
   var ORIGINS = [
@@ -117,15 +119,73 @@
       goal: '在被人彻底遗忘之前，再红一次',
       intro: '海报还挂在旧戏院门口，名字已经褪色了。',
       color: '#B76E9B'
+    },
+    {
+      id: 'junket', name: '叠码仔', en: 'THE JUNKET', diff: 3, age: 33,
+      cash: 150000, income: 26000, expense: 18000,
+      attrs: { health: 62, mood: 55, fame: 35, network: 70, addiction: 40 },
+      skills: { work: 1, invest: 1, social: 3, learn: 1 },
+      traits: [{ n: '带客', d: '社交收益 +35%，人脉起点全模式最高' }, { n: '抽水', d: '赌瘾增长 +30%，身边永远有人递码' }],
+      eff: { social: 0.35, addiction: 1.3 },
+      goal: '洗白上岸，做一门不用看人脸色的生意',
+      intro: '你替赌场拉了十年客，抽的水够买楼，却从没敢自己坐下。',
+      color: '#E08A3C'
+    },
+    {
+      id: 'student', name: '穷留学生', en: 'THE STUDENT', diff: 4, age: 21,
+      cash: 12000, income: 4000, expense: 7000,
+      attrs: { health: 88, mood: 65, fame: 5, network: 20, addiction: 0 },
+      skills: { work: 0, invest: 1, social: 1, learn: 3 },
+      traits: [{ n: '学得快', d: '进修费用减半，能力一次 +2' }, { n: '学生签', d: '无法申请正规银行贷款' }],
+      eff: { learnCost: 0.5, learnGain: 2, noLoan: true },
+      goal: '在签证到期前，把学费和人生一起挣出来',
+      intro: '行李箱里只有两本书和一张过了期的回程机票。',
+      color: '#5FA8D3',
+      debts: [{ name: '学费贷款', amount: 80000, rate: 0.006 }]
+    },
+    {
+      id: 'chef', name: '过气名厨', en: 'THE CHEF', diff: 3, age: 45,
+      cash: 220000, income: 18000, expense: 22000,
+      attrs: { health: 58, mood: 50, fame: 55, network: 45, addiction: 15 },
+      skills: { work: 3, invest: 0, social: 1, learn: 1 },
+      traits: [{ n: '手艺', d: '打工与经营收入 +40%' }, { n: '厨房作息', d: '每月健康额外 −1，长期熬夜的账' }],
+      eff: { work: 0.4, fragileHealth: true },
+      goal: '重新开一家写自己名字的餐厅',
+      intro: '米其林的星星摘掉那天，你把围裙叠好放进了抽屉。',
+      color: '#D96C4F'
+    },
+    {
+      id: 'gambler', name: '回头浪子', en: 'THE RETURNER', diff: 5, age: 36,
+      cash: 20000, income: 10000, expense: 14000,
+      attrs: { health: 45, mood: 30, fame: 8, network: 25, addiction: 70 },
+      skills: { work: 1, invest: 0, social: 1, learn: 1 },
+      traits: [{ n: '戒断中', d: '戒断治疗效果翻倍' }, { n: '老毛病', d: '赌瘾每月自然增长翻倍，最难的一世' }],
+      eff: { rehab: 2, addiction: 2 },
+      goal: '三年不碰牌桌，把欠家人的都还回去',
+      intro: '你在门口站了很久，最后还是决定先把手机里的号码删掉。',
+      color: '#6D8B74',
+      debts: [{ name: '旧赌债', amount: 400000, rate: 0.025 }]
     }
   ];
 
   var ASSETS = [
-    { id: 'flat', name: '二手小公寓', price: 600000, income: 6000, dep: 0.001, mood: 4, fame: 0, desc: '月租 6,000 MOP，可贷款' },
-    { id: 'shop', name: '临街商铺', price: 2400000, income: 26000, dep: 0.0005, mood: 6, fame: 2, desc: '月租 26,000 MOP，可贷款' },
-    { id: 'car', name: '限量跑车', price: 800000, income: 0, dep: 0.012, mood: 12, fame: 8, desc: '每月贬值 1.2%，不能贷款' },
-    { id: 'startup', name: '创业公司股份', price: 4000000, income: 0, dep: 0, mood: 2, fame: 10, desc: '每月 45% 概率分红 1%–4%，25% 概率亏损', risky: true }
+    { id: 'flat', name: '二手小公寓', price: 600000, income: 6000, dep: 0.001, mood: 4, fame: 0, desc: '月租 6,000 MOP，可贷款', kind: 'estate' },
+    { id: 'food', name: '街角大排档', price: 350000, income: 9000, dep: 0.002, mood: 3, fame: 1, desc: '月租 9,000 MOP，可贷款，小生意起步', kind: 'estate' },
+    { id: 'shop', name: '临街商铺', price: 2400000, income: 26000, dep: 0.0005, mood: 6, fame: 2, desc: '月租 26,000 MOP，可贷款', kind: 'estate' },
+    { id: 'car', name: '限量跑车', price: 800000, income: 0, dep: 0.012, mood: 12, fame: 8, desc: '每月贬值 1.2%，不能贷款', kind: 'toy' },
+    { id: 'art', name: '艺术品收藏', price: 1500000, income: 0, dep: -0.003, mood: 5, fame: 6, desc: '每月平均升值 0.3%，无现金流，可贷款', kind: 'toy' },
+    { id: 'yacht', name: '二手游艇', price: 3000000, income: 0, dep: 0.015, mood: 15, fame: 12, desc: '每月贬值 1.5%，维护昂贵', kind: 'toy' },
+    { id: 'startup', name: '创业公司股份', price: 4000000, income: 0, dep: 0, mood: 2, fame: 10, desc: '每月 45% 概率分红 1%–4%，25% 概率亏损', risky: true, kind: 'equity' },
+    { id: 'license', name: '赌牌分包股份', price: 20000000, income: 0, dep: 0, mood: 4, fame: 20, desc: '顶级资产：按估值分红，波动与创业股同规则', risky: true, kind: 'equity' }
   ];
+
+  /* ---------------- 职业阶梯 ---------------- */
+  var CAREER = [
+    { t: '临时工', m: 1 }, { t: '正式职员', m: 1.4 }, { t: '资深职员', m: 1.9 },
+    { t: '组长', m: 2.5 }, { t: '主管', m: 3.3 }, { t: '经理', m: 4.4 },
+    { t: '总监', m: 6 }, { t: '合伙人', m: 8.5 }
+  ];
+  var FAMILY_LABEL = { single: '单身', dating: '恋爱中', married: '已婚', parent: '为人父母' };
 
   function originOf(id) {
     for (var i = 0; i < ORIGINS.length; i++) if (ORIGINS[i].id === id) return ORIGINS[i];
@@ -133,13 +193,24 @@
   }
 
   /* ---------------- 存档读写 ---------------- */
+  function migrate(s) {
+    s.career = s.career || { lv: 0, exp: 0 };
+    s.family = s.family || { state: 'single', months: 0, kids: 0 };
+    s.flags = s.flags || {};
+    if (typeof s.charity !== 'number') s.charity = 0;
+    if (typeof s.pending === 'undefined') s.pending = null;
+    s.v = VERSION;
+    return s;
+  }
   function load(u) {
     try {
       var raw = localStorage.getItem(key(u));
       if (!raw) return null;
       var s = JSON.parse(raw);
-      if (!s || s.v !== VERSION) return null;
-      return s;
+      if (!s) return null;
+      if (s.v === 1) { migrate(s); save(s); return s; }
+      if (s.v !== VERSION) return null;
+      return migrate(s);
     } catch (e) { return null; }
   }
   function save(s) {
@@ -165,6 +236,33 @@
     try { localStorage.setItem(dexKey(u), JSON.stringify(list)); } catch (e) {}
   }
 
+  /* ---------------- 成就（跨周目保留） ---------------- */
+  function ach(u) {
+    try { return JSON.parse(localStorage.getItem(achKey(u))) || []; } catch (e) { return []; }
+  }
+  function saveAch(list, u) {
+    try { localStorage.setItem(achKey(u), JSON.stringify(list)); } catch (e) {}
+  }
+  /* 检查并授予新成就，返回本次新解锁的成就数组 */
+  function grantAch(s) {
+    if (!s) return [];
+    var list = ach(s.u), has = {};
+    list.forEach(function (a) { has[a.id] = 1; });
+    var got = [];
+    ACHS.forEach(function (a) {
+      if (has[a.id]) return;
+      var ok = false;
+      try { ok = !!a.check(s); } catch (e) { ok = false; }
+      if (!ok) return;
+      var rec = { id: a.id, name: a.name, at: Date.now(), origin: origin(s).name, months: s.months };
+      list.push(rec);
+      got.push(a);
+      log(s, '达成成就「' + a.name + '」', 'start');
+    });
+    if (got.length) saveAch(list, s.u);
+    return got;
+  }
+
   /* ---------------- 创建 / 重置 ---------------- */
   function create(originId) {
     var o = originOf(originId);
@@ -177,12 +275,16 @@
       skills: Object.assign({ work: 1, invest: 1, social: 1, learn: 1 }, o.skills || {}),
       assets: [], debts: (o.debts || []).map(function (d) { return Object.assign({}, d); }),
       ap: AP_PER_MONTH, months: 0,
+      career: { lv: 0, exp: 0 },
+      family: { state: 'single', months: 0, kids: 0 },
+      charity: 0, pending: null,
       casino: { sessions: 0, rounds: 0, net: 0, biggestWin: 0, biggestLoss: 0, byGame: {} },
       session: null,
       flags: {},
       log: [{ t: START.year + '-' + START.month, k: 'start', txt: o.intro }],
       ending: null
     };
+    if (s.debts.length) s.flags.hadDebt = true;
     save(s);
     return s;
   }
@@ -201,6 +303,27 @@
   }
   function netWorth(s) { return money(s.cash + assetTotal(s) - debtTotal(s)); }
   function monthLabel(s) { return s.year + ' 年 ' + s.month + ' 月'; }
+  function careerTitle(s) { return CAREER[Math.min(s.career.lv, CAREER.length - 1)].t; }
+  function careerNeed(lv) { return 4 + lv * 3; }
+  function careerBase(s) { return Math.max(8000, origin(s).income || 10000); }
+  function familyLabel(s) {
+    var f = s.family;
+    return f.state === 'married' && f.kids > 0 ? FAMILY_LABEL.parent : (FAMILY_LABEL[f.state] || FAMILY_LABEL.single);
+  }
+  /* 正规银行授信额度：收入 + 资产抵押 + 声望人脉，减去已用额度 */
+  function loanLimit(s) {
+    if (origin(s).eff.noLoan) return 0;
+    var base = s.income * 24 + assetTotal(s) * 0.3 + 50000;
+    var trust = 0.4 + (s.fame + s.network) / 250;
+    var cap = Math.min(3000000, Math.round(base * trust));
+    var used = 0;
+    s.debts.forEach(function (d) { if (d.name === '银行信用贷款') used += d.amount; });
+    return Math.max(0, Math.round(cap - used));
+  }
+  function familyCost(s) {
+    var f = s.family;
+    return (f.state === 'married' ? 8000 : 0) + f.kids * 12000;
+  }
   function log(s, txt, kind) {
     s.log.unshift({ t: s.year + '-' + s.month, k: kind || 'info', txt: txt });
     if (s.log.length > 80) s.log.length = 80;
@@ -210,8 +333,9 @@
   function fail(msg) { return { ok: false, msg: msg }; }
   function done(s, msg, tone) {
     log(s, msg, tone || 'info');
+    var got = grantAch(s);
     save(s);
-    return { ok: true, msg: msg, tone: tone || 'info' };
+    return { ok: true, msg: msg, tone: tone || 'info', ach: got };
   }
   function useAp(s) { s.ap = Math.max(0, s.ap - 1); }
 
@@ -219,6 +343,7 @@
     var s = load();
     if (!s) return fail('还没有人生存档');
     if (s.ending) return fail('这一世已经结束，请开始新的人生');
+    if (s.pending) return fail('先处理眼前的抉择');
     if (s.ap <= 0) return fail('本月行动点已用完，先结束本月');
     opt = opt || {};
     var o = origin(s);
@@ -229,6 +354,7 @@
       s.health = clamp(s.health - 2, 0, 100);
       s.mood = clamp(s.mood - 1, 0, 100);
       s.skills.work = Math.min(9, s.skills.work + 0.15);
+      s.career.exp += 1.2;
       useAp(s);
       return done(s, '加班与副业带来额外收入 ' + add.toLocaleString() + ' MOP', 'in');
     }
@@ -253,17 +379,19 @@
     }
 
     if (id === 'learn') {
-      var fee = Math.min(20000, Math.round(s.cash * 0.15));
+      var fee = Math.round(Math.min(20000, Math.round(s.cash * 0.15)) * (o.eff.learnCost || 1));
       if (s.cash < 5000) return fail('现金不足，先赚点钱再进修');
       s.cash -= fee;
       var keys = ['work', 'invest', 'social'];
       var k = pick(keys);
-      s.skills[k] = Math.min(9, s.skills[k] + 1);
+      var gainLv = o.eff.learnGain || 1;
+      s.skills[k] = Math.min(9, s.skills[k] + gainLv);
+      s.career.exp += 0.6;
       s.mood = clamp(s.mood - 2, 0, 100);
       s.health = clamp(s.health - 1, 0, 100);
       useAp(s);
       return done(s, '进修花费 ' + fee.toLocaleString() + ' MOP，' +
-        ({ work: '经营', invest: '投资', social: '社交' })[k] + '能力 +1');
+        ({ work: '经营', invest: '投资', social: '社交' })[k] + '能力 +' + gainLv);
     }
 
     if (id === 'social') {
@@ -275,8 +403,15 @@
       s.fame = clamp(s.fame + 2, 0, 100);
       s.mood = clamp(s.mood + 5, 0, 100);
       s.skills.social = Math.min(9, s.skills.social + 0.2);
+      var met = '';
+      if (s.family.state === 'single' && s.network >= 25 && Math.random() < 0.16) {
+        s.family.state = 'dating';
+        s.family.months = 0;
+        s.mood = clamp(s.mood + 8, 0, 100);
+        met = '；席间遇到一个愿意听你说话的人，你们开始交往';
+      }
       useAp(s);
-      return done(s, '社交花费 ' + cost.toLocaleString() + ' MOP，人脉 +' + gain + '，声望 +2');
+      return done(s, '社交花费 ' + cost.toLocaleString() + ' MOP，人脉 +' + gain + '，声望 +2' + met);
     }
 
     if (id === 'rest') {
@@ -311,7 +446,7 @@
       var item = null;
       for (var i = 0; i < ASSETS.length; i++) if (ASSETS[i].id === opt.assetId) item = ASSETS[i];
       if (!item) return fail('请选择要购置的资产');
-      var full = !!opt.full || item.id === 'car';
+      var full = !!opt.full || item.id === 'car' || item.id === 'yacht';
       var down = full ? item.price : Math.round(item.price * 0.3);
       if (s.cash < down) return fail('首付不足，需要 ' + down.toLocaleString() + ' MOP');
       s.cash -= down;
@@ -320,13 +455,85 @@
       }
       s.assets.push({
         id: item.id, name: item.name, value: item.price, income: item.income,
-        dep: item.dep, risky: !!item.risky
+        dep: item.dep, risky: !!item.risky, kind: item.kind || 'estate'
       });
       s.mood = clamp(s.mood + (item.mood || 0), 0, 100);
       s.fame = clamp(s.fame + (item.fame || 0), 0, 100);
       useAp(s);
       return done(s, '购置「' + item.name + '」，' + (full ? '全款' : '首付 ' + down.toLocaleString() + ' MOP，其余按揭') +
         (item.income ? '，每月租金 ' + item.income.toLocaleString() + ' MOP' : ''), 'in');
+    }
+
+    if (id === 'fitness') {
+      if (s.cash < 5000) return fail('现金不足，连体检费都付不起');
+      var mfee = Math.min(25000, Math.max(3000, Math.round(s.cash * 0.08)));
+      s.cash -= mfee;
+      s.health = clamp(s.health + 14, 0, 100);
+      s.mood = clamp(s.mood + 3, 0, 100);
+      s.addiction = clamp(s.addiction - 1, 0, 100);
+      useAp(s);
+      return done(s, '体检与健身花费 ' + mfee.toLocaleString() + ' MOP，健康 +14，心情 +3');
+    }
+
+    if (id === 'rehab') {
+      if (s.cash < 30000) return fail('戒断疗程需要至少 30,000 MOP');
+      var rfee = 60000;
+      s.cash -= rfee;
+      var drop = Math.round(25 * (o.eff.rehab || 1));
+      s.addiction = clamp(s.addiction - drop, 0, 100);
+      s.mood = clamp(s.mood - 8, 0, 100);
+      s.health = clamp(s.health + 5, 0, 100);
+      s.flags.rehabDone = true;
+      useAp(s);
+      return done(s, '住进戒断中心一个月，花费 ' + rfee.toLocaleString() + ' MOP，赌瘾 −' + drop + '，心情 −8', 'in');
+    }
+
+    if (id === 'travel') {
+      var tfee = Math.min(120000, Math.max(20000, Math.round(s.cash * 0.12)));
+      if (s.cash < tfee) return fail('现金不足，出门也要钱');
+      s.cash -= tfee;
+      s.mood = clamp(s.mood + 15, 0, 100);
+      s.health = clamp(s.health + 6, 0, 100);
+      s.addiction = clamp(s.addiction - 8, 0, 100);
+      s.network = clamp(s.network + 2, 0, 100);
+      useAp(s);
+      return done(s, '离开澳门一个月，花费 ' + tfee.toLocaleString() + ' MOP，心情 +15，赌瘾 −8');
+    }
+
+    if (id === 'loan') {
+      if (o.eff.noLoan) return fail('你的身份无法通过正规渠道贷款');
+      var limit = loanLimit(s);
+      var amt = Math.max(0, Math.round(+opt.amount || 0));
+      if (amt <= 0) return fail('请输入借款金额');
+      if (amt > limit) return fail('超出授信额度，当前最多可借 ' + limit.toLocaleString() + ' MOP');
+      s.cash += amt;
+      var exist = null;
+      s.debts.forEach(function (d) { if (d.name === '银行信用贷款') exist = d; });
+      if (exist) exist.amount += amt;
+      else s.debts.push({ name: '银行信用贷款', amount: amt, rate: 0.008 });
+      s.mood = clamp(s.mood - 1, 0, 100);
+      useAp(s);
+      return done(s, '银行放款 ' + amt.toLocaleString() + ' MOP，月息 0.8%，剩余额度 ' +
+        (limit - amt).toLocaleString() + ' MOP', 'in');
+    }
+
+    if (id === 'sell') {
+      var idx = Math.round(+opt.index);
+      var target = s.assets[idx];
+      if (!target) return fail('请选择要变卖的资产');
+      var gross = Math.round(target.value * 0.85);
+      var mort = null;
+      s.debts.forEach(function (d) { if (d.name === target.name + ' 按揭') mort = d; });
+      var settle = mort ? Math.min(mort.amount, gross) : 0;
+      if (mort) mort.amount -= settle;
+      s.debts = s.debts.filter(function (d) { return d.amount > 0.5; });
+      s.cash += gross - settle;
+      s.assets.splice(idx, 1);
+      s.mood = clamp(s.mood - 3, 0, 100);
+      useAp(s);
+      return done(s, '变卖「' + target.name + '」按估值 85% 成交 ' + gross.toLocaleString() + ' MOP' +
+        (settle ? '，其中 ' + settle.toLocaleString() + ' MOP 直接结清按揭' : '') +
+        '，到手 ' + (gross - settle).toLocaleString() + ' MOP', 'in');
     }
 
     return fail('未知行动');
@@ -337,6 +544,7 @@
     var s = load();
     if (!s) return { ok: false, msg: '还没有人生存档' };
     if (s.ending) return { ok: false, msg: '这一世已经结束' };
+    if (s.pending) return { ok: false, msg: '先处理眼前的抉择' };
     if (s.flags.banMonth === s.months) return { ok: false, msg: '本月被列入赌场观察名单，无法入场' };
     if (s.ap <= 0) return { ok: false, msg: '本月行动点已用完，先结束本月' };
     if (s.cash < 1000) return { ok: false, msg: '随身现金不足 1,000 MOP，无法入场' };
@@ -583,6 +791,400 @@
     return pool[pool.length - 1].run(s);
   }
 
+  /* ---------------- 抉择事件：需要玩家自己做决定 ---------------- */
+  function opt(label, hint) { return { label: label, hint: hint }; }
+  function res(title, text, tone) { return { title: title, text: text, tone: tone || 'info' }; }
+  function setEnding(s, end) {
+    s.ending = end;
+    addDex({
+      id: end.id, name: end.name, at: Date.now(), origin: origin(s).name,
+      netWorth: netWorth(s), months: s.months, age: s.age, kind: end.kind
+    });
+    return end;
+  }
+
+  var CHOICES = [
+    {
+      id: 'wedding', w: 7,
+      when: function (s) { return s.family.state === 'dating' && s.family.months >= 6; },
+      build: function () {
+        return {
+          title: '要不要把这段关系定下来',
+          text: '对方在饭桌上问了一句「我们打算怎么办」。你算了算账，也算了算自己。',
+          opts: [opt('办一场婚礼', '支出 150,000 MOP，心情 +15，此后每月开销 +8,000'),
+                 opt('再等等看', '省下这笔钱，但对方未必愿意一直等')]
+        };
+      },
+      apply: function (s, i) {
+        if (i === 0) {
+          var cost = Math.min(s.cash, 150000);
+          s.cash -= cost;
+          if (cost < 150000) s.debts.push({ name: '婚礼借款', amount: 150000 - cost, rate: 0.015 });
+          s.family.state = 'married'; s.family.months = 0;
+          s.mood = clamp(s.mood + 15, 0, 100);
+          s.network = clamp(s.network + 6, 0, 100);
+          return res('你结婚了', '婚礼办得不算铺张，但来的人都真心。心情 +15，人脉 +6，从此每月多 8,000 MOP 开销。', 'in');
+        }
+        s.mood = clamp(s.mood - 6, 0, 100);
+        if (Math.random() < 0.4) {
+          s.family.state = 'single'; s.family.months = 0;
+          return res('对方先走了', '「我不是要你的钱，我是要一个答案。」三个月后，联系方式换了。', 'out');
+        }
+        return res('你说再等等', '对方没说什么，只是那顿饭之后安静了很多。心情 −6。');
+      }
+    },
+    {
+      id: 'baby', w: 6,
+      when: function (s) { return s.family.state === 'married' && s.family.months >= 10 && s.family.kids < 2 && s.age < 52; },
+      build: function () {
+        return {
+          title: '要不要一个孩子',
+          text: '这件事没有折中方案。要么从此多一个人花你的钱、占你的时间，要么这辈子就这样了。',
+          opts: [opt('要', '每月开销 +12,000 MOP，心情 +12，健康 −4'),
+                 opt('暂时不要', '心情 −4，保持现在的生活')]
+        };
+      },
+      apply: function (s, i) {
+        if (i === 0) {
+          s.family.kids++;
+          s.mood = clamp(s.mood + 12, 0, 100);
+          s.health = clamp(s.health - 4, 0, 100);
+          s.addiction = clamp(s.addiction - 10, 0, 100);
+          return res('家里多了一个人', '你第一次觉得，赢钱好像也不是最要紧的事。赌瘾 −10，每月多 12,000 MOP 开销。', 'in');
+        }
+        s.mood = clamp(s.mood - 4, 0, 100);
+        return res('你们决定再等等', '谁也没再提这件事。心情 −4。');
+      }
+    },
+    {
+      id: 'divorce', w: 8,
+      when: function (s) { return s.family.state === 'married' && (s.addiction > 70 || s.mood < 22); },
+      build: function () {
+        return {
+          title: '对方把行李箱放在了门口',
+          text: '「你可以选牌桌，也可以选这个家，但你不能两个都要。」',
+          opts: [opt('拿出钱和时间挽回', '支出当前现金 20%，一半概率挽回成功'),
+                 opt('签字，放对方走', '分走当前现金 35%，心情 −15，回到单身')]
+        };
+      },
+      apply: function (s, i) {
+        if (i === 0) {
+          var cost = Math.round(s.cash * 0.2);
+          s.cash -= cost;
+          if (Math.random() < 0.5) {
+            s.addiction = clamp(s.addiction - 15, 0, 100);
+            s.mood = clamp(s.mood + 10, 0, 100);
+            return res('对方留下来了', '你花了 ' + cost.toLocaleString() + ' MOP，也第一次连续两个月没进赌场。赌瘾 −15。', 'in');
+          }
+          s.family.state = 'single'; s.family.kids = 0; s.family.months = 0;
+          s.mood = clamp(s.mood - 12, 0, 100);
+          return res('钱花了，人还是走了', '「你连挽留都只会用钱。」支出 ' + cost.toLocaleString() + ' MOP，心情 −12。', 'out');
+        }
+        var cut = Math.round(s.cash * 0.35);
+        s.cash -= cut;
+        s.family.state = 'single'; s.family.kids = 0; s.family.months = 0;
+        s.mood = clamp(s.mood - 15, 0, 100);
+        return res('你签了字', '分走 ' + cut.toLocaleString() + ' MOP。房子安静得能听见冰箱的声音。', 'out');
+      }
+    },
+    {
+      id: 'junketOffer', w: 6,
+      when: function (s) { return !s.flags.junket && s.network > 50 && s.casino.rounds > 60; },
+      build: function () {
+        return {
+          title: '有人请你做叠码仔',
+          text: '带客进厅，按泥码抽佣。固定收入立刻涨一截，代价是你再也离不开那扇门。',
+          opts: [opt('接下来', '月收入 +15,000 MOP，赌瘾 +8，会引出更脏的活'),
+                 opt('拒绝', '声望 +2，日子照旧')]
+        };
+      },
+      apply: function (s, i) {
+        if (i === 0) {
+          s.flags.junket = true;
+          s.income += 15000;
+          s.addiction = clamp(s.addiction + 8, 0, 100);
+          s.network = clamp(s.network + 8, 0, 100);
+          return res('你开始带客', '每月多 15,000 MOP 抽佣。你告诉自己只是工作，赌瘾却诚实地 +8。', 'in');
+        }
+        s.fame = clamp(s.fame + 2, 0, 100);
+        return res('你说不做', '对方笑了笑：「早晚的事。」声望 +2。');
+      }
+    },
+    {
+      id: 'launder', w: 9,
+      when: function (s) { return s.flags.junket && !s.flags.crimeDone && s.cash > 300000; },
+      build: function () {
+        return {
+          title: '有人要你「过一笔账」',
+          text: '钱从你的户头走一圈，一个下午，抽成一成。对方说得很轻松，你听得很清楚。',
+          opts: [opt('帮这个忙', '立刻拿到现金 12%，六成概率被司法警察盯上'),
+                 opt('拒绝并举报', '声望 +10，人脉 −15，奖金 50,000 MOP')]
+        };
+      },
+      apply: function (s, i) {
+        s.flags.crimeDone = true;
+        if (i === 0) {
+          var take = Math.round(s.cash * 0.12);
+          s.cash += take;
+          if (Math.random() < 0.6) {
+            s.flags.jail = true;
+            return res('敲门声在凌晨四点响起', '你拿到 ' + take.toLocaleString() + ' MOP，三周后账户被冻结。', 'out');
+          }
+          s.addiction = clamp(s.addiction + 5, 0, 100);
+          return res('这一趟没出事', '入账 ' + take.toLocaleString() + ' MOP。你知道下一次不会这么好运。', 'in');
+        }
+        s.fame = clamp(s.fame + 10, 0, 100);
+        s.network = clamp(s.network - 15, 0, 100);
+        s.cash += 50000;
+        return res('你把材料交了上去', '奖金 50,000 MOP，声望 +10。从此没人再找你喝酒，人脉 −15。', 'in');
+      }
+    },
+    {
+      id: 'guarantee', w: 5, once: true,
+      when: function (s) { return s.network > 40 && s.cash > 100000; },
+      build: function () {
+        return {
+          title: '老朋友跪下来求你担保',
+          text: '三十万，三个月，他说周转过来就还。你见过太多这样的三个月。',
+          opts: [opt('签担保', '背上 300,000 MOP 月息 2% 的债，人脉 +10'),
+                 opt('拒绝', '人脉 −12，心情 −5')]
+        };
+      },
+      apply: function (s, i) {
+        if (i === 0) {
+          s.debts.push({ name: '替人担保', amount: 300000, rate: 0.02 });
+          s.network = clamp(s.network + 10, 0, 100);
+          if (Math.random() < 0.3) {
+            s.cash += 330000;
+            s.debts = s.debts.filter(function (d) { return d.name !== '替人担保'; });
+            return res('他居然真的还了', '三个月后本息 330,000 MOP 打进你的账户。人脉 +10。', 'in');
+          }
+          return res('他跑了', '电话停机，担保人是你。300,000 MOP 债务落到你头上，人脉 +10。', 'out');
+        }
+        s.network = clamp(s.network - 12, 0, 100);
+        s.mood = clamp(s.mood - 5, 0, 100);
+        return res('你说自己也难', '他站起来的时候没看你。人脉 −12，心情 −5。');
+      }
+    },
+    {
+      id: 'debtDoor', w: 10,
+      when: function (s) { return debtTotal(s) > 3000000 && s.cash < 200000; },
+      build: function () {
+        return {
+          title: '债主把车停在了你楼下',
+          text: '三个人，一辆黑色 Alphard，已经等了两天。他们不吵不闹，只是等你下楼。',
+          opts: [opt('连夜跑路', '这一世立刻结束：跑路失踪'),
+                 opt('跪下求分期', '所有债务月息 +0.5%，心情 −12，健康 −8'),
+                 opt('卖光资产抵债', '全部资产按估值 70% 变现并优先还债')]
+        };
+      },
+      apply: function (s, i) {
+        if (i === 0) {
+          setEnding(s, ENDINGS.runaway);
+          return res('你从后巷走了', '护照、现金、一张去金边的单程票。这一世到这里为止。', 'out');
+        }
+        if (i === 1) {
+          s.debts.forEach(function (d) { d.rate += 0.005; });
+          s.mood = clamp(s.mood - 12, 0, 100);
+          s.health = clamp(s.health - 8, 0, 100);
+          return res('你求到了三个月', '代价是所有债务月息 +0.5%。你在楼梯口坐了很久。', 'out');
+        }
+        var got = 0;
+        s.assets.forEach(function (a) { got += Math.round(a.value * 0.7); });
+        s.assets = [];
+        var left = got;
+        s.debts.forEach(function (d) {
+          if (left <= 0) return;
+          var cut = Math.min(d.amount, left);
+          d.amount -= cut; left -= cut;
+        });
+        s.cash += left;
+        s.debts = s.debts.filter(function (d) { return d.amount > 0.5; });
+        s.mood = clamp(s.mood - 8, 0, 100);
+        return res('你把能卖的都卖了', '变现 ' + got.toLocaleString() + ' MOP 全部还债。名下资产清零，但楼下的车开走了。', 'out');
+      }
+    },
+    {
+      id: 'rehabOffer', w: 8,
+      when: function (s) { return s.addiction > 70 && !s.flags.rehabOffered; },
+      build: function () {
+        return {
+          title: '家人替你订好了戒断中心',
+          text: '一个月，八万块，手机要交上去。他们说这是最后一次。',
+          opts: [opt('去', '支出 80,000 MOP，赌瘾 −40，心情 −10'),
+                 opt('摔门而去', '赌瘾 +10，人脉 −10，心情 +3')]
+        };
+      },
+      apply: function (s, i) {
+        s.flags.rehabOffered = true;
+        if (i === 0) {
+          var cost = Math.min(s.cash, 80000);
+          s.cash -= cost;
+          if (cost < 80000) s.debts.push({ name: '戒断费用欠款', amount: 80000 - cost, rate: 0.015 });
+          s.addiction = clamp(s.addiction - 40 * (origin(s).eff.rehab || 1), 0, 100);
+          s.mood = clamp(s.mood - 10, 0, 100);
+          s.health = clamp(s.health + 8, 0, 100);
+          s.flags.rehabDone = true;
+          return res('你住了进去', '第一个星期你砸了两把椅子。第四个星期你开始睡得着。赌瘾大幅下降。', 'in');
+        }
+        s.addiction = clamp(s.addiction + 10, 0, 100);
+        s.network = clamp(s.network - 10, 0, 100);
+        s.mood = clamp(s.mood + 3, 0, 100);
+        return res('你说他们不懂', '门框上的裂缝又多了一道。当晚你回了牌桌。', 'out');
+      }
+    },
+    {
+      id: 'charityCall', w: 5,
+      when: function (s) { return netWorth(s) > 10000000 && s.cash > 600000; },
+      build: function () {
+        return {
+          title: '基金会想给你冠名一栋楼',
+          text: '钱能买来名声，也能买来一点你自己都不确定的东西。',
+          opts: [opt('捐 500 万', '声望 +20，人脉 +10，记入慈善总额'),
+                 opt('捐 50 万', '声望 +6，人脉 +3'),
+                 opt('不捐', '声望 −4')]
+        };
+      },
+      apply: function (s, i) {
+        if (i === 2) {
+          s.fame = clamp(s.fame - 4, 0, 100);
+          return res('你婉拒了', '第二天有小报写你「一毛不拔」。声望 −4。');
+        }
+        var amt = i === 0 ? 5000000 : 500000;
+        amt = Math.min(amt, s.cash);
+        s.cash -= amt;
+        s.charity += amt;
+        s.fame = clamp(s.fame + (i === 0 ? 20 : 6), 0, 100);
+        s.network = clamp(s.network + (i === 0 ? 10 : 3), 0, 100);
+        s.mood = clamp(s.mood + 6, 0, 100);
+        return res('楼盖起来了', '捐出 ' + amt.toLocaleString() + ' MOP。你的名字刻在门口，路过的小孩不认识你。', 'in');
+      }
+    },
+    {
+      id: 'exitOffer', w: 6,
+      when: function (s) {
+        for (var i = 0; i < s.assets.length; i++) if (s.assets[i].risky) return true;
+        return false;
+      },
+      build: function (s) {
+        var a = null;
+        s.assets.forEach(function (x) { if (x.risky && !a) a = x; });
+        return {
+          title: '有人要收购你手上的股份',
+          text: '标的：' + a.name + '，当前估值 ' + Math.round(a.value).toLocaleString() + ' MOP。对方出价溢价四成，现金一次付清。',
+          opts: [opt('卖掉', '按估值 140% 变现，失去这份分红'),
+                 opt('继续持有', '心情 +3，赌它还能涨')]
+        };
+      },
+      apply: function (s, i) {
+        var idx = -1;
+        for (var k = 0; k < s.assets.length; k++) if (s.assets[k].risky) { idx = k; break; }
+        if (idx < 0) return res('交易黄了', '标的已经不在了。');
+        var a = s.assets[idx];
+        if (i === 0) {
+          var got = Math.round(a.value * 1.4);
+          s.cash += got;
+          s.assets.splice(idx, 1);
+          s.fame = clamp(s.fame + 4, 0, 100);
+          return res('你在最高点签了字', '「' + a.name + '」作价 ' + got.toLocaleString() + ' MOP 出手。声望 +4。', 'in');
+        }
+        s.mood = clamp(s.mood + 3, 0, 100);
+        return res('你说再拿一阵', '对方留了名片。你把它压在了茶杯下面。');
+      }
+    },
+    {
+      id: 'temple', w: 5,
+      when: function (s) { return s.mood < 25 && s.age > 45 && !s.flags.hermit; },
+      build: function () {
+        return {
+          title: '路环的老和尚留你住一个月',
+          text: '没有牌桌，没有手机，早上四点起床扫院子。他说：「你不是输钱，你是停不下来。」',
+          opts: [opt('上山住一个月', '心情 +20，赌瘾 −15，健康 +8'),
+                 opt('摇头下山', '什么也不会改变')]
+        };
+      },
+      apply: function (s, i) {
+        if (i === 0) {
+          s.flags.hermit = true;
+          s.mood = clamp(s.mood + 20, 0, 100);
+          s.addiction = clamp(s.addiction - 15, 0, 100);
+          s.health = clamp(s.health + 8, 0, 100);
+          return res('你扫了一个月的院子', '下山那天你没有回头看赌场的方向。心情 +20，赌瘾 −15。', 'in');
+        }
+        return res('你说没时间', '老和尚没送你，只把扫帚靠在墙边。');
+      }
+    },
+    {
+      id: 'headhunt', w: 6,
+      when: function (s) { return s.career.lv >= 3 && s.income > 0; },
+      build: function (s) {
+        return {
+          title: '猎头打来电话',
+          text: '对面开价比你现在高 25%，但要你从头证明自己。当前职位：' + careerTitle(s) + '。',
+          opts: [opt('跳槽', '固定收入 +25%，资历清零重新累积，人脉 +5'),
+                 opt('留下', '声望 +2，资历 +2，离升职更近')]
+        };
+      },
+      apply: function (s, i) {
+        if (i === 0) {
+          s.income = Math.round(s.income * 1.25);
+          s.career.exp = 0;
+          s.network = clamp(s.network + 5, 0, 100);
+          s.mood = clamp(s.mood + 5, 0, 100);
+          return res('你换了工牌', '固定收入涨到 ' + s.income.toLocaleString() + ' MOP，资历从头算起。', 'in');
+        }
+        s.fame = clamp(s.fame + 2, 0, 100);
+        s.career.exp += 2;
+        return res('你留了下来', '老板记住了你没走。声望 +2，资历 +2。');
+      }
+    }
+  ];
+
+  function rollChoice(s) {
+    if (s.pending) return s.pending;
+    var seen = s.flags.choiceLog || (s.flags.choiceLog = {});
+    var pool = CHOICES.filter(function (c) {
+      if (c.once && seen[c.id] !== undefined) return false;
+      if (seen[c.id] !== undefined && s.months - seen[c.id] < 18) return false;
+      return !c.when || c.when(s);
+    });
+    if (!pool.length) return null;
+    if (Math.random() > 0.45) return null;
+    var total = pool.reduce(function (n, c) { return n + c.w; }, 0);
+    var r = Math.random() * total;
+    var chosen = pool[pool.length - 1];
+    for (var i = 0; i < pool.length; i++) {
+      r -= pool[i].w;
+      if (r <= 0) { chosen = pool[i]; break; }
+    }
+    seen[chosen.id] = s.months;
+    var b = chosen.build(s);
+    s.pending = { id: chosen.id, title: b.title, text: b.text, opts: b.opts };
+    return s.pending;
+  }
+
+  function resolveChoice(i) {
+    var s = load();
+    if (!s || !s.pending) return { ok: false, msg: '当前没有待决事件' };
+    var id = s.pending.id, n = s.pending.opts.length, c = null;
+    for (var k = 0; k < CHOICES.length; k++) if (CHOICES[k].id === id) c = CHOICES[k];
+    if (!c) { s.pending = null; save(s); return { ok: false, msg: '事件已失效' }; }
+    s.pending = null;
+    var r = c.apply(s, Math.max(0, Math.min(n - 1, i | 0)));
+    if (s.cash < 0) {
+      s.debts.push({ name: '信用卡透支', amount: -s.cash, rate: 0.025 });
+      s.cash = 0;
+    }
+    log(s, r.title + '：' + r.text, r.tone === 'in' ? 'in' : r.tone === 'out' ? 'out' : 'event');
+    if (!s.ending) {
+      var end = endingOf(s);
+      if (end) setEnding(s, end);
+    }
+    var got = grantAch(s);
+    save(s);
+    return { ok: true, title: r.title, text: r.text, tone: r.tone, ending: s.ending, ach: got };
+  }
+
   /* ---------------- 月度结算 ---------------- */
   function endMonth() {
     var s = load();
@@ -590,7 +1192,7 @@
     var o = origin(s);
     var rep = {
       period: monthLabel(s), lines: [], income: 0, expense: 0, interest: 0,
-      event: null, ending: null
+      event: null, ending: null, choice: null, promo: null, ach: []
     };
 
     var salary = Math.round(s.income * (1 + s.skills.work * 0.06) *
@@ -623,6 +1225,15 @@
     rep.expense += living;
     rep.lines.push({ k: 'out', txt: '生活开销', val: -living });
 
+    var fc = familyCost(s);
+    if (fc > 0) {
+      s.cash -= fc;
+      rep.expense += fc;
+      rep.lines.push({ k: 'out', txt: s.family.kids > 0 ? '家庭与孩子开销' : '家庭开销', val: -fc });
+      s.mood = clamp(s.mood + 1, 0, 100);
+    }
+    if (s.family.state !== 'single') s.family.months++;
+
     s.debts.forEach(function (d) {
       var interest = Math.round(d.amount * d.rate);
       d.amount += interest;
@@ -631,10 +1242,23 @@
       rep.lines.push({ k: 'out', txt: d.name + ' 利息', val: -interest });
     });
 
-    var hLoss = 2 + (s.addiction > 60 ? 2 : 0) + (s.age > 50 ? 1 : 0);
+    var hLoss = 2 + (s.addiction > 60 ? 2 : 0) + (s.age > 50 ? 1 : 0) + (o.eff.fragileHealth ? 1 : 0);
     s.health = clamp(s.health - hLoss, 0, 100);
     s.addiction = clamp(s.addiction + 1 * (o.eff.addiction || 1), 0, 100);
     rep.lines.push({ k: 'up', txt: '健康自然消耗', val: -hLoss });
+
+    /* 职业：在职累积资历，够了就升职加薪 */
+    if (s.income > 0) s.career.exp += 0.5;
+    if (s.career.lv < CAREER.length - 1 && s.career.exp >= careerNeed(s.career.lv) && s.health >= 25) {
+      s.career.lv++;
+      s.career.exp = 0;
+      s.income = Math.round(careerBase(s) * CAREER[s.career.lv].m);
+      s.mood = clamp(s.mood + 6, 0, 100);
+      s.fame = clamp(s.fame + 2, 0, 100);
+      rep.promo = { title: careerTitle(s), income: s.income };
+      rep.lines.push({ k: 'up', txt: '升职 · ' + careerTitle(s), val: 0 });
+      log(s, '升职为「' + careerTitle(s) + '」，固定收入调整为 ' + s.income.toLocaleString() + ' MOP', 'in');
+    }
 
     var ev = rollEvent(s);
     if (ev) { rep.event = ev; rep.lines.push({ k: 'event', txt: ev.title, val: 0 }); }
@@ -658,13 +1282,11 @@
 
     var end = endingOf(s);
     if (end) {
-      s.ending = end;
-      rep.ending = end;
-      addDex({
-        id: end.id, name: end.name, at: Date.now(), origin: o.name,
-        netWorth: netWorth(s), months: s.months, age: s.age, kind: end.kind
-      });
+      rep.ending = setEnding(s, end);
     }
+    if (!s.ending) rep.choice = rollChoice(s);
+    if (debtTotal(s) > 0) s.flags.hadDebt = true;
+    rep.ach = grantAch(s);
     rep.lines.push({ k: 'balance', txt: '月末现金', val: Math.round(s.cash) });
     save(s);
     return rep;
@@ -679,14 +1301,24 @@
     richRetire: { id: 'richRetire', name: '富足退休', kind: 'good', desc: '在还能体面的时候离场，海景房的阳台正对南湾。' },
     stable: { id: 'stable', name: '安稳一生', kind: 'good', desc: '没有暴富，也没有崩塌。你把日子过成了自己的。' },
     poor: { id: 'poor', name: '清贫晚年', kind: 'meh', desc: '钱不多，但每天早上还能自己煮一杯咖啡。' },
-    debtRetire: { id: 'debtRetire', name: '负债余生', kind: 'bad', desc: '你停下来了，但账单没有。' }
+    debtRetire: { id: 'debtRetire', name: '负债余生', kind: 'bad', desc: '你停下来了，但账单没有。' },
+    dynasty: { id: 'dynasty', name: '家族复兴', kind: 'best', desc: '当年赶你出门的人，如今在你的年报里被写成「早期支持者」。' },
+    philanthropist: { id: 'philanthropist', name: '慈善家', kind: 'good', desc: '城市里有三栋楼刻着你的名字，却没有一张你的赌桌照片。' },
+    sober: { id: 'sober', name: '戒赌重生', kind: 'good', desc: '你把最难的那一局赢了：对手是自己，赌注是余生。' },
+    hermit: { id: 'hermit', name: '淡泊余生', kind: 'meh', desc: '路环的小屋，一把扫帚，一壶茶。你再没算过赔率。' },
+    jail: { id: 'jail', name: '牢狱之灾', kind: 'bad', desc: '洗过的钱终究留下了痕迹。铁门合上的声音，比任何一次开牌都干脆。' },
+    runaway: { id: 'runaway', name: '跑路失踪', kind: 'bad', desc: '你换了三张电话卡和一个名字，从此再没人见过你。' }
   };
   function endingOf(s) {
     var nw = netWorth(s);
+    if (s.flags.jail) return ENDINGS.jail;
     if (nw <= -2000000) return ENDINGS.bankrupt;
     if (s.addiction >= 96 && s.health <= 15) return ENDINGS.addict;
+    if (origin(s).id === 'heir' && nw >= 50000000) return ENDINGS.dynasty;
     if (nw >= 100000000) return ENDINGS.legend;
+    if (s.fame >= 92 && s.charity >= 5000000 && nw >= 20000000) return ENDINGS.philanthropist;
     if (nw >= 30000000) return ENDINGS.tycoon;
+    if (s.flags.rehabDone && s.addiction <= 8 && nw >= 1000000 && s.months >= 36) return ENDINGS.sober;
     if (s.age >= 65) {
       if (nw >= 10000000) return ENDINGS.richRetire;
       if (nw >= 1000000) return ENDINGS.stable;
@@ -700,25 +1332,51 @@
     var s = load();
     if (!s || s.ending) return null;
     var nw = netWorth(s);
-    var end = nw >= 10000000 ? ENDINGS.richRetire : nw >= 1000000 ? ENDINGS.stable
+    var end = s.flags.hermit && s.addiction <= 12 ? ENDINGS.hermit
+      : nw >= 10000000 ? ENDINGS.richRetire : nw >= 1000000 ? ENDINGS.stable
       : nw >= 0 ? ENDINGS.poor : ENDINGS.debtRetire;
-    s.ending = end;
-    addDex({
-      id: end.id, name: end.name, at: Date.now(), origin: origin(s).name,
-      netWorth: nw, months: s.months, age: s.age, kind: end.kind
-    });
+    setEnding(s, end);
+    grantAch(s);
     save(s);
     return end;
   }
   function allEndings() { return Object.keys(ENDINGS).map(function (k) { return ENDINGS[k]; }); }
 
+  /* ---------------- 成就 ---------------- */
+  var ACHS = [
+    { id: 'firstWin', name: '开门红', desc: '在赌场赢下第一局', check: function (s) { return s.casino.biggestWin > 0; } },
+    { id: 'highRoller', name: '一注千金', desc: '单局净赢超过 500,000 MOP', check: function (s) { return s.casino.biggestWin >= 500000; } },
+    { id: 'grinder', name: '常客', desc: '累计玩满 300 局', check: function (s) { return s.casino.rounds >= 300; } },
+    { id: 'debtFree', name: '无债一身轻', desc: '背过债，并把它们全部还清', check: function (s) { return s.flags.hadDebt && debtTotal(s) <= 0; } },
+    { id: 'million', name: '第一桶金', desc: '净资产达到 100 万', check: function (s) { return netWorth(s) >= 1000000; } },
+    { id: 'tenM', name: '千万身家', desc: '净资产达到 1,000 万', check: function (s) { return netWorth(s) >= 10000000; } },
+    { id: 'hundredM', name: '亿级玩家', desc: '净资产达到 1 亿', check: function (s) { return netWorth(s) >= 100000000; } },
+    { id: 'landlord', name: '包租公', desc: '同时持有 3 处收租物业', check: function (s) {
+      return s.assets.filter(function (a) { return a.income > 0; }).length >= 3; } },
+    { id: 'collector', name: '八样齐全', desc: '同时持有全部 8 种资产', check: function (s) {
+      var ids = {}; s.assets.forEach(function (a) { ids[a.id] = 1; });
+      return ASSETS.every(function (a) { return ids[a.id]; }); } },
+    { id: 'scholar', name: '术业专攻', desc: '任意一项能力练到 9 级', check: function (s) {
+      return s.skills.work >= 9 || s.skills.invest >= 9 || s.skills.social >= 9; } },
+    { id: 'boss', name: '坐上主位', desc: '职业晋升到合伙人', check: function (s) { return s.career.lv >= CAREER.length - 1; } },
+    { id: 'familyMan', name: '有人等你回家', desc: '结婚并有了孩子', check: function (s) { return s.family.kids > 0; } },
+    { id: 'sober', name: '回头是岸', desc: '完成戒断且赌瘾降到 10 以下', check: function (s) { return s.flags.rehabDone && s.addiction <= 10; } },
+    { id: 'survivor', name: '硬撑过来', desc: '健康跌破 10 仍然活着', check: function (s) { return s.health <= 10 && !s.ending; } },
+    { id: 'decade', name: '十年一觉', desc: '同一世活满 120 个月', check: function (s) { return s.months >= 120; } },
+    { id: 'giver', name: '散财有道', desc: '累计捐出 500 万', check: function (s) { return s.charity >= 5000000; } }
+  ];
+  function allAchs() { return ACHS; }
+
   window.BJLife = {
     VERSION: VERSION, ORIGINS: ORIGINS, ASSETS: ASSETS, ENDINGS: ENDINGS,
-    user: user, key: key, dexKey: dexKey,
+    CAREER: CAREER, ACHS: ACHS, FAMILY_LABEL: FAMILY_LABEL,
+    user: user, key: key, dexKey: dexKey, achKey: achKey,
     load: load, save: save, hasSave: hasSave, create: create, reset: reset,
-    dex: dex, allEndings: allEndings,
+    dex: dex, allEndings: allEndings, ach: ach, allAchs: allAchs,
     origin: origin, netWorth: netWorth, debtTotal: debtTotal, assetTotal: assetTotal,
     monthLabel: monthLabel, act: act, gambleOpen: gambleOpen, recordGamble: recordGamble,
-    borrow: borrow, session: session, endMonth: endMonth, finish: finish
+    borrow: borrow, session: session, endMonth: endMonth, finish: finish,
+    careerTitle: careerTitle, careerNeed: careerNeed, familyLabel: familyLabel,
+    familyCost: familyCost, loanLimit: loanLimit, resolveChoice: resolveChoice
   };
 })();

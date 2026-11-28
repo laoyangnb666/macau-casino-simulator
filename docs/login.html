@@ -120,7 +120,7 @@ button.lg-link{background:none;border:0;font-family:inherit;cursor:pointer}
   .lg-err.shake{animation:none}
 }
 </style>
-<script src="assets/auth.js?v=20261121e"></script>
+<script src="assets/auth.js?v=20261128a"></script>
 </head>
 <body class="loginpage">
 
@@ -139,7 +139,7 @@ button.lg-link{background:none;border:0;font-family:inherit;cursor:pointer}
     <div class="lg-form">
       <div class="lg-badge"><img src="assets/logo.png" alt=""></div>
       <h1 id="authTitle">欢迎回来</h1>
-      <p class="lg-sub" id="authSub">登录后继续你的牌桌进度与积分。</p>
+      <p class="lg-sub" id="authSub">登录后进入大厅，选择你要玩的模式。</p>
 
       <form id="authForm" novalidate>
         <label class="lg-field">
@@ -165,7 +165,7 @@ button.lg-link{background:none;border:0;font-family:inherit;cursor:pointer}
           <a class="lg-link" href="index.html">返回首页</a>
         </div>
         <p class="lg-err" id="authErr" hidden></p>
-        <button class="lg-submit" id="authGo" type="submit">进入牌桌</button>
+        <button class="lg-submit" id="authGo" type="submit">进入大厅</button>
       </form>
 
       <p class="lg-switch"><span id="switchHint">还没有账号？</span><button class="lg-link" id="switchMode" type="button">创建账号</button></p>
@@ -202,7 +202,7 @@ if (window.I18N) I18N.extend({
   dict: {
     '登录 · 澳门娱乐场模拟器': 'Sign in · Macau Casino Simulator',
     '欢迎回来': 'Welcome back',
-    '登录后继续你的牌桌进度与积分。': 'Sign in to pick up your table progress and points.',
+    '登录后进入大厅，选择你要玩的模式。': 'Sign in to reach the lobby and pick a mode.',
     '开个账号': 'Create your account',
     '账号只写在这台设备的浏览器里，不上传。': 'The account is written only into this browser on this device — nothing is uploaded.',
     '用户名': 'Username', '密码': 'Password', '确认密码': 'Confirm password',
@@ -211,7 +211,7 @@ if (window.I18N) I18N.extend({
     '显示密码': 'Show password', '隐藏密码': 'Hide password',
     '记住我（30 天免登录）': 'Keep me signed in (30 days)',
     '返回首页': 'Back to home',
-    '进入牌桌': 'Sign in', '创建账号并进入': 'Create account',
+    '进入牌桌': 'Sign in', '进入大厅': 'Enter the lobby', '创建账号并进入': 'Create account',
     '正在验证…': 'Verifying…', '正在创建账号…': 'Creating account…',
     '还没有账号？': 'New here?', '已有账号？': 'Already have an account?',
     '创建账号': 'Create account', '登录': 'Sign in',
@@ -259,8 +259,8 @@ if (window.I18N) I18N.extend({
     rowRemember.hidden = m !== 'in';
     fPass.autocomplete = m === 'up' ? 'new-password' : 'current-password';
     title.textContent = m === 'up' ? '开个账号' : '欢迎回来';
-    sub.textContent = m === 'up' ? '账号只写在这台设备的浏览器里，不上传。' : '登录后继续你的牌桌进度与积分。';
-    btn.textContent = m === 'up' ? '创建账号并进入' : '进入牌桌';
+    sub.textContent = m === 'up' ? '账号只写在这台设备的浏览器里，不上传。' : '登录后进入大厅，选择你要玩的模式。';
+    btn.textContent = m === 'up' ? '创建账号并进入' : '进入大厅';
     switchHint.textContent = m === 'up' ? '已有账号？' : '还没有账号？';
     switchMode.textContent = m === 'up' ? '登录' : '创建账号';
     err.hidden = true;
@@ -285,11 +285,14 @@ if (window.I18N) I18N.extend({
     var p = mode === 'up'
       ? BJAuth.register(fUser.value, fPass.value)
       : BJAuth.login(fUser.value, fPass.value, fRemember.checked);
-    p.then(function () { location.replace(BJAuth.safeNext()); })
+    p.then(function () {
+       var t = BJAuth.safeNext();
+       location.replace(t === 'lobby.html' ? 'lobby.html' : 'lobby.html?next=' + encodeURIComponent(t));
+     })
      .catch(function (msg) {
        showErr(typeof msg === 'string' ? msg : '操作失败，请重试');
        btn.disabled = false;
-       btn.textContent = mode === 'up' ? '创建账号并进入' : '进入牌桌';
+       btn.textContent = mode === 'up' ? '创建账号并进入' : '进入大厅';
      });
   });
 })();

@@ -102,6 +102,7 @@
     var s = L.load();
     if (s.ending) { renderAll(); showEnding(s.ending); return; }
     renderAll();
+    if (s.pending) showChoice(s.pending);
   }
 
   $('ltabs').addEventListener('click', function (e) {
@@ -118,6 +119,12 @@
       $('pane-' + t).classList.toggle('on', t === tab);
     });
     if (tab === 'casino') renderCasino();
+    var s = L.load();
+    if (!s) return;
+    if (tab === 'overview') renderOverview(s);
+    else if (tab === 'actions') renderActions(s);
+    else if (tab === 'assets') renderAssets(s);
+    else if (tab === 'dex') renderDex(s);
   }
 
   /* ---------------- 总览 ---------------- */
@@ -131,7 +138,10 @@
       '<span>时间 <b>' + L.monthLabel(s) + '</b></span>' +
       '<span>第 <b>' + (s.months + 1) + '</b> 个月</span>' +
       '<span>净资产 <b>' + fmt(L.netWorth(s)) + '</b></span>' +
-      '<span>已达成结局 <b>' + dex.length + ' / ' + L.allEndings().length + '</b></span>' +
+      '<span>职位 <b>' + esc(L.careerTitle(s)) + '</b></span>' +
+      '<span>家庭 <b>' + esc(L.familyLabel(s)) + '</b></span>' +
+      '<span>结局 <b>' + dex.length + ' / ' + L.allEndings().length + '</b></span>' +
+      '<span>成就 <b>' + L.ach().length + ' / ' + L.allAchs().length + '</b></span>' +
       '<span>难度 <b>' + '●'.repeat(o.diff) + '</b></span>';
   }
 
@@ -167,7 +177,23 @@
 
     var o = L.origin(s);
     $('goalBox').innerHTML = '<b>本世目标 · GOAL</b>' + esc(o.goal) +
-      '<div style="margin-top:6px;color:rgba(244,237,219,.42)">结局判定看净资产、赌瘾与健康。净资产 1 亿为「赌王传奇」，3000 万为「商业帝国」，净资产跌破 -200 万会被破产清算。</div>';
+      '<div style="margin-top:6px;color:rgba(244,237,219,.42)">结局判定看净资产、赌瘾、健康与关键抉择。净资产 1 亿为「赌王传奇」，3000 万为「商业帝国」，' +
+      '完成戒断且赌瘾降到 8 以下可走「戒赌重生」，净资产跌破 -200 万会被破产清算。</div>';
+
+    var need = L.careerNeed(s.career.lv);
+    var top = s.career.lv >= L.CAREER.length - 1;
+    var pct = top ? 100 : Math.min(100, Math.round(s.career.exp / need * 100));
+    var fc = L.familyCost(s);
+    $('ovExtra').innerHTML =
+      '<div class="mile"><span>职业 · CAREER</span><b>' + esc(L.careerTitle(s)) + '</b>' +
+      '<div class="mtrack"><i style="width:' + pct + '%"></i></div>' +
+      '<small>' + (top ? '已到顶层，收入随经营能力继续增长' :
+        '资历 ' + (Math.round(s.career.exp * 10) / 10) + ' / ' + need + ' · 打工与进修累积，月末自动晋升') + '</small></div>' +
+      '<div class="mile"><span>家庭 · FAMILY</span><b>' + esc(L.familyLabel(s)) + '</b>' +
+      '<small>' + (s.family.state === 'single' ? '单身。多社交、人脉过 25 才有机会遇到人' :
+        '在一起 ' + s.family.months + ' 个月' + (s.family.kids ? ' · ' + s.family.kids + ' 个孩子' : '') +
+        ' · 每月额外开销 ' + fmt(fc)) + '</small>' +
+      '<small style="color:rgba(201,162,39,.7)">累计捐赠 ' + fmt(s.charity) + ' MOP</small></div>';
 
     $('logList').innerHTML = s.log.slice(0, 24).map(function (l) {
       return '<li class="' + (l.k || 'info') + '"><span class="t">' + esc(l.t) + '</span><span class="txt">' +
@@ -183,11 +209,22 @@
   /* ---------------- 行动 ---------------- */
   function renderActions(s) {
     $('actAp').textContent = s.ap;
-    var disabled = s.ap <= 0 || !!s.ending;
+    var disabled = s.ap <= 0 || !!s.ending || !!s.pending;
     Array.prototype.forEach.call(document.querySelectorAll('[data-act]'), function (b) {
       b.disabled = disabled;
     });
-    $('endMonthBtn').disabled = !!s.ending;
+    $('endMonthBtn').disabled = !!s.ending || !!s.pending;
+    var limit = L.loanLimit(s);
+    $('loanHint').textContent = limit > 0
+      ? '可借额度 ' + fmt(limit) + ' MOP · 月息 0.8%'
+      : (L.origin(s).eff.noLoan ? '你的身份无法申请正规贷款' : '授信额度已用尽');
+  }
+
+  function toastAch(list) {
+    if (!list || !list.length) return;
+    setTimeout(function () {
+      toast('解锁成就：' + list.map(function (a) { return a.name; }).join(' / '), 'good');
+    }, 900);
   }
 
   document.addEventListener('click', function (e) {
@@ -200,10 +237,12 @@
       opt.risk = $('invRisk').value;
     }
     if (id === 'repay') opt.amount = +$('repayAmount').value || 0;
+    if (id === 'loan') opt.amount = +$('loanAmount').value || 0;
     var r = L.act(id, opt);
     if (!r.ok) { toast(r.msg, 'bad'); return; }
     toast(r.msg, r.tone === 'in' ? 'good' : '');
     renderAll();
+    toastAch(r.ach);
   });
 
   document.addEventListener('click', function (e) {
@@ -239,11 +278,50 @@
         return '<div><span>' + esc(l.txt) + '</span><b class="' + cls + '">' + val + '</b></div>';
       }).join('') + '</div>' +
       (rep.event ? '<div class="rep-event"><b>' + esc(rep.event.title) + '</b><p>' + esc(rep.event.text) + '</p></div>' : '') +
-      '<div class="foot"><button class="btn btn-dark" data-close>继续</button></div>';
+      (rep.promo ? '<div class="rep-event" style="border-color:rgba(201,162,39,.4);background:rgba(201,162,39,.08)">' +
+        '<b style="color:#EBD98F">升职 · ' + esc(rep.promo.title) + '</b>' +
+        '<p style="color:rgba(244,237,219,.66)">固定收入调整为 ' + fmt(rep.promo.income) + ' MOP。</p></div>' : '') +
+      (rep.ach && rep.ach.length ? '<div class="rep-event" style="border-color:rgba(127,192,143,.4);background:rgba(127,192,143,.08)">' +
+        '<b style="color:#CDEBD4">解锁成就</b><p style="color:rgba(205,235,212,.75)">' +
+        rep.ach.map(function (a) { return esc(a.name) + ' · ' + esc(a.desc); }).join('<br>') + '</p></div>' : '') +
+      '<div class="foot"><button class="btn btn-dark" data-close>' +
+      (rep.ending ? '继续' : rep.choice ? '面对这个路口 →' : '继续') + '</button></div>';
     modal(html);
     $('modalBox').querySelector('[data-close]').addEventListener('click', function () {
       closeModal();
-      if (rep.ending) showEnding(rep.ending);
+      if (rep.ending) { showEnding(rep.ending); return; }
+      if (rep.choice) showChoice(rep.choice);
+    });
+  }
+
+  /* ---------------- 抉择事件 ---------------- */
+  function showChoice(c) {
+    var html = '<div class="mk">CROSSROADS · 需要你拿主意</div>' +
+      '<h2>' + esc(c.title) + '</h2>' +
+      '<div class="sub" style="font-size:11.5px;line-height:1.85;color:rgba(244,237,219,.6)">' + esc(c.text) + '</div>' +
+      '<div class="choice-opts">' + c.opts.map(function (o, i) {
+        return '<button class="choice-opt" data-opt="' + i + '">' +
+          '<b>' + esc(o.label) + '</b><small>' + esc(o.hint) + '</small></button>';
+      }).join('') + '</div>' +
+      '<div class="choice-note">这个决定会立刻写进人生记录，且无法撤销。</div>';
+    modal(html);
+    Array.prototype.forEach.call($('modalBox').querySelectorAll('[data-opt]'), function (b) {
+      b.onclick = function () {
+        var r = L.resolveChoice(+b.getAttribute('data-opt'));
+        closeModal();
+        if (!r.ok) { toast(r.msg, 'bad'); renderAll(); return; }
+        renderAll();
+        modal('<div class="mk">OUTCOME · 结果</div><h2>' + esc(r.title) + '</h2>' +
+          '<div class="sub" style="font-size:11.5px;line-height:1.85;color:rgba(244,237,219,.6)">' + esc(r.text) + '</div>' +
+          (r.ach && r.ach.length ? '<div class="rep-event" style="border-color:rgba(127,192,143,.4);background:rgba(127,192,143,.08)">' +
+            '<b style="color:#CDEBD4">解锁成就</b><p style="color:rgba(205,235,212,.75)">' +
+            r.ach.map(function (a) { return esc(a.name); }).join(' / ') + '</p></div>' : '') +
+          '<div class="foot"><button class="btn btn-dark" data-close>继续</button></div>');
+        $('modalBox').querySelector('[data-close]').onclick = function () {
+          closeModal();
+          if (r.ending) showEnding(r.ending);
+        };
+      };
     });
   }
 
@@ -286,6 +364,7 @@
     if (old) old.remove();
     var ban = s.flags.banMonth === s.months;
     var reason = s.ending ? '这一世已经结束'
+      : s.pending ? '先处理眼前的抉择'
       : ban ? '本月被赌场列入观察名单，无法入场'
       : s.ap <= 0 ? '本月行动点已用完，先结束本月'
       : s.cash < 1000 ? '随身现金不足 1,000 MOP'
@@ -340,12 +419,25 @@
 
   /* ---------------- 资产 ---------------- */
   function renderAssets(s) {
-    var arows = s.assets.length ? s.assets.map(function (a) {
+    var canSell = !s.ending && !s.pending && s.ap > 0;
+    var arows = s.assets.length ? s.assets.map(function (a, i) {
       return '<div class="rowitem"><div class="nm">' + esc(a.name) +
-        '<small>' + (a.income ? '每月 +' + fmt(a.income) : a.risky ? '浮动分红' : '无租金') + '</small></div>' +
-        '<b>' + fmt(a.value) + '</b></div>';
-    }).join('') : '<div class="empty">还没有资产。先攒够首付，从一间小公寓开始。</div>';
+        '<small>' + (a.income ? '每月 +' + fmt(a.income) : a.risky ? '浮动分红' : a.dep < 0 ? '缓慢升值' : '无租金') +
+        ' · 变卖可得 ' + fmt(a.value * 0.85) + '</small></div>' +
+        '<b>' + fmt(a.value) + '</b>' +
+        '<button class="btn btn-ghost btn-sm sellbtn" data-sell="' + i + '"' + (canSell ? '' : ' disabled') + '>变卖</button>' +
+        '</div>';
+    }).join('') : '<div class="empty">还没有资产。先攒够首付，从一间小公寓或一个大排档开始。</div>';
     $('assetRows').innerHTML = arows;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-sell]'), function (b) {
+      b.onclick = function () {
+        var r = L.act('sell', { index: +b.getAttribute('data-sell') });
+        if (!r.ok) { toast(r.msg, 'bad'); return; }
+        toast(r.msg, 'good');
+        renderAll();
+        toastAch(r.ach);
+      };
+    });
 
     $('debtRows').innerHTML = s.debts.length ? s.debts.map(function (d) {
       return '<div class="rowitem debt"><div class="nm">' + esc(d.name) +
@@ -353,10 +445,10 @@
     }).join('') : '<div class="empty">没有负债，保持住。</div>';
 
     $('buyList').innerHTML = L.ASSETS.map(function (a) {
-      var down = a.id === 'car' ? a.price : Math.round(a.price * 0.3);
-      var can = s.cash >= down && !s.ending && s.ap > 0;
+      var down = a.id === 'car' || a.id === 'yacht' ? a.price : Math.round(a.price * 0.3);
+      var can = s.cash >= down && !s.ending && !s.pending && s.ap > 0;
       return '<div class="buyitem"><div class="bh"><b>' + esc(a.name) + '</b><span class="pr">' + fmt(a.price) + '</span></div>' +
-        '<small>' + esc(a.desc) + ' · ' + (a.id === 'car' ? '全款' : '首付 30% = ' + fmt(down)) + '</small>' +
+        '<small>' + esc(a.desc) + ' · ' + (down === a.price ? '需全款 ' + fmt(down) : '首付 30% = ' + fmt(down)) + '</small>' +
         '<button class="btn btn-ghost btn-sm" data-buy="' + a.id + '"' + (can ? '' : ' disabled') + '>' +
         (can ? '购入' : (s.ap <= 0 ? '本月行动点已用完' : '首付不足')) + '</button></div>';
     }).join('');
@@ -366,6 +458,7 @@
         if (!r.ok) { toast(r.msg, 'bad'); return; }
         toast(r.msg, 'good');
         renderAll();
+        toastAch(r.ach);
       };
     });
   }
@@ -380,6 +473,7 @@
   /* ---------------- 图鉴 ---------------- */
   function renderDex(s) {
     var list = L.dex();
+    $('endCount').textContent = list.length + ' / ' + L.allEndings().length;
     $('endGrid').innerHTML = L.allEndings().map(function (e) {
       var rec = list.filter(function (r) { return r.id === e.id; })[0];
       return '<div class="endcard ' + (e.kind || '') + (rec ? '' : ' un') + '">' +
@@ -388,6 +482,16 @@
         '<p>' + esc(e.desc) + '</p>' +
         (rec ? '<div class="rec">' + esc(rec.origin) + ' · ' + fmt(rec.netWorth) + ' · ' + rec.months + ' 个月</div>' : '') +
         '</div>';
+    }).join('');
+
+    var alist = L.ach();
+    $('achCount').textContent = alist.length + ' / ' + L.allAchs().length;
+    $('achGrid').innerHTML = L.allAchs().map(function (a) {
+      var rec = alist.filter(function (r) { return r.id === a.id; })[0];
+      return '<div class="ach' + (rec ? ' on' : '') + '">' +
+        '<i>' + (rec ? '★' : '☆') + '</i>' +
+        '<div><b>' + esc(a.name) + '</b><small>' + esc(a.desc) + '</small>' +
+        (rec ? '<em>' + esc(rec.origin) + ' · 第 ' + rec.months + ' 月</em>' : '') + '</div></div>';
     }).join('');
     $('quitBtn').onclick = function () {
       modal('<div class="mk">RETIRE · 主动收手</div><h2>现在就结束这一世？</h2>' +
@@ -403,7 +507,7 @@
     };
     $('restartBtn').onclick = function () {
       modal('<div class="mk">NEW LIFE · 重开</div><h2>清空当前人生？</h2>' +
-        '<div class="sub">当前存档会被清除，图鉴与已达成结局保留。</div>' +
+        '<div class="sub">当前存档会被清除，结局图鉴与成就墙保留。</div>' +
         '<div class="foot"><button class="btn btn-ghost" data-close>取消</button>' +
         '<button class="btn btn-dark" data-ok>确认重开</button></div>');
       $('modalBox').querySelector('[data-close]').onclick = closeModal;

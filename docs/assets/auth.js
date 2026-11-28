@@ -81,11 +81,11 @@
   }
   function logout() { try { localStorage.removeItem(SKEY); } catch (e) {} }
 
-  /* next 只允许本站页面，防开放重定向 */
+  /* next 只允许本站页面，防开放重定向；未指定时落到「游戏大厅」模式菜单 */
   function safeNext() {
-    var n = 'blackjack.html';
+    var n = 'lobby.html';
     try { n = new URLSearchParams(location.search).get('next') || n; } catch (e) {}
-    return /^(index|blackjack|blackjack-mall|baccarat|slots|member|life)\.html([?#].*)?$/.test(n) && n.indexOf('//') < 0 ? n : 'blackjack.html';
+    return /^(index|blackjack|blackjack-mall|baccarat|slots|member|life|lobby)\.html([?#].*)?$/.test(n) && n.indexOf('//') < 0 ? n : 'lobby.html';
   }
 
   /* ---------- 门禁：在 <head> 同步执行，未登录直接跳走 ---------- */
@@ -113,6 +113,7 @@
       '.auth-in{color:#EBD9A4!important}',
       '.auth-in:hover{color:#fff!important}',
       '.auth-life{font-weight:500}',
+      '.auth-lobby{font-weight:500}',
       '@media(max-width:760px){.auth-chip{max-width:64px}.auth-out{margin-left:6px;padding:0 10px;height:28px;font-size:11px}}'
     ].join('');
     document.head.appendChild(s);
@@ -120,10 +121,20 @@
   function injectNav() {
     if (/login\.html$/.test(page)) return;
     var host = document.querySelector('.nav-links');
-    if (!host || host.querySelector('.auth-chip,.auth-in')) return;
+    if (!host || host.querySelector('.auth-chip')) return;
     injectStyle();
     var s = session();
     if (s) {
+      var stale = host.querySelector('.auth-in');
+      if (stale) stale.remove();
+      /* 登录后导航出现「游戏大厅」模式菜单入口 */
+      if (!host.querySelector('.auth-lobby')) {
+        var lobby = document.createElement('a');
+        lobby.className = 'auth-lobby' + (page === 'lobby.html' ? ' on' : '');
+        lobby.href = 'lobby.html';
+        lobby.textContent = '游戏大厅';
+        host.insertBefore(lobby, host.firstChild);
+      }
       /* 登录后导航出现「人生模式」选项卡 */
       if (!host.querySelector('.auth-life')) {
         var life = document.createElement('a');
@@ -148,6 +159,7 @@
       host.appendChild(chip);
       host.appendChild(out);
     } else {
+      if (host.querySelector('.auth-in')) return;
       var a = document.createElement('a');
       a.className = 'auth-in';
       a.href = 'login.html';
@@ -159,7 +171,7 @@
   function boot() {
     if (window.I18N && I18N.extend) {
       I18N.extend({ dict: {
-        '退出': 'Sign out', '登录': 'Sign in',
+        '退出': 'Sign out', '登录': 'Sign in', '游戏大厅': 'Game lobby',
         '已登录 · 账号仅保存在本机': 'Signed in · account stored on this device only'
       } });
     }
