@@ -2,8 +2,8 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>澳门娱乐场模拟器 · 21 点台面 · 六套会籍 · 二十一家场馆</title>
-<meta name="description" content="澳门娱乐场模拟器：按澳门现行《二十一点法定规章》复刻的六门台，二十一家娱乐场、七档厅房、六套官方会籍与五十余张会员卡面。台规、台面几何、基本策略表、赌权时间线、积分换算与庄家优势全部可查。">
+<title>澳门娱乐场模拟器 · 21 点 · 百家乐 · 老虎机 · 人生模式</title>
+<meta name="description" content="澳门娱乐场模拟器：21 点、百家乐、老虎机与人生模式四种玩法地位平等。二十一家娱乐场、七档厅房、六套官方会籍、十一款机台、十二种身世；台规、赔率、RTP 与庄家优势全部可查，登录后在游戏大厅选择你要玩的模式。">
 <meta name="theme-color" content="#0A0C0D">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
@@ -502,6 +502,33 @@ footer{background:var(--ink);border-top:1px solid rgba(231,212,154,.13);padding:
 .vault-card:hover .sheen{transform:translateX(130%)}
 .vault-card .tagline{position:absolute;left:0;right:0;bottom:0;padding:22px 22px 18px;
   background:linear-gradient(180deg,transparent,rgba(8,10,11,.92));font-size:8.5px;letter-spacing:.3em;text-transform:uppercase;color:var(--gold-lt)}
+
+/* 老虎机 3D 展台（Blender 模型 + three.js，失败回退静态图） */
+.slot-hero{display:grid;grid-template-columns:.92fr 1.08fr;gap:56px;align-items:center;margin-bottom:66px}
+@media(max-width:900px){.slot-hero{grid-template-columns:1fr;gap:32px}}
+.slot-stage{position:relative;max-width:470px;margin:0 auto;width:100%}
+.slot-stage .halo{position:absolute;inset:-12%;z-index:0;background:radial-gradient(closest-side,rgba(201,162,39,.26),transparent 70%);filter:blur(22px)}
+.slot-stage .inner{position:relative;z-index:1;border-radius:16px;overflow:hidden;aspect-ratio:900/1100;
+  background:radial-gradient(120% 90% at 50% 18%,rgba(38,30,14,.55),rgba(8,10,11,.9) 70%);
+  box-shadow:0 54px 90px -46px rgba(0,0,0,.96),0 0 0 1px rgba(231,212,154,.28)}
+.slot-stage .inner img{width:100%;height:100%;object-fit:contain;display:block;transition:opacity .6s}
+.slot-stage .inner.has3d img{opacity:0}
+.slot-stage .slot3d{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:2;
+  opacity:0;transition:opacity .7s var(--ease);cursor:grab;touch-action:none}
+.slot-stage .slot3d.ready{opacity:1}
+.slot-stage .hint{position:absolute;left:0;right:0;bottom:0;z-index:3;padding:18px 20px 15px;pointer-events:none;
+  background:linear-gradient(180deg,transparent,rgba(8,10,11,.92));font-size:8.5px;letter-spacing:.28em;text-transform:uppercase;color:var(--gold-lt);text-align:center}
+.slot-copy .kicker{font-size:10px;letter-spacing:.30em;text-transform:uppercase;color:var(--gold);display:flex;align-items:center;gap:12px}
+.slot-copy .kicker::after{content:"";height:1px;width:64px;background:linear-gradient(90deg,var(--gold),transparent)}
+.slot-copy h3{font-family:var(--serif);font-weight:300;font-size:clamp(26px,3.2vw,42px);line-height:1.15;margin:18px 0 14px;color:var(--cream)}
+.slot-copy h3 em{font-style:italic;background:linear-gradient(100deg,var(--gold-lt),var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
+.slot-copy>p{font-size:14.5px;line-height:1.9;color:var(--txt-dim);font-weight:300;margin:0 0 24px}
+.slot-parts{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:0}
+.slot-parts li{display:grid;grid-template-columns:118px 1fr;gap:16px;padding:13px 0;border-top:1px solid rgba(231,212,154,.14);font-size:13px;line-height:1.7}
+.slot-parts li:last-child{border-bottom:1px solid rgba(231,212,154,.14)}
+.slot-parts b{color:var(--gold-lt);font-weight:500;font-size:12.5px;letter-spacing:.06em}
+.slot-parts span{color:var(--txt-dim);font-weight:300}
+@media(max-width:560px){.slot-parts li{grid-template-columns:1fr;gap:4px}}
 .vault-stats{display:flex;gap:30px;margin-top:26px;flex-wrap:wrap}
 .vault-stats div{border-left:1px solid rgba(231,212,154,.2);padding-left:16px}
 .vault-stats div:first-child{border-left:none;padding-left:0}
@@ -568,6 +595,74 @@ footer{background:var(--ink);border-top:1px solid rgba(231,212,154,.13);padding:
 .mnav a.on{color:var(--gold-lt)}
 @media (max-width:900px){.entries.quad{grid-template-columns:1fr}}
 @media (max-width:760px){.steps{grid-template-columns:1fr}.view-head{padding:120px 0 0}}
+
+/* ============ 全站统一暗金主题（覆盖原奶油浅色区块） ============ */
+.cream{background:var(--ink-2);color:var(--txt)}
+.cream.paper,.paper{background:var(--ink)}
+.cream .sec-head .kicker{color:var(--gold)}
+.cream .sec-head .kicker::after{background:linear-gradient(90deg,var(--gold),transparent)}
+.cream .sec-head h2 em{background:linear-gradient(100deg,var(--gold-lt),var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
+.cream .sec-head p{color:var(--txt-dim)}
+.cream .sec-wm{-webkit-text-stroke-color:rgba(231,212,154,.16)}
+.cream .table-wrap{border-color:rgba(231,212,154,.16);background:rgba(255,255,255,.015);scrollbar-color:rgba(231,212,154,.3) transparent}
+.cream .table-wrap::-webkit-scrollbar-thumb{background:rgba(231,212,154,.22)}
+.cream .data-table thead th{color:var(--gold-lt);border-bottom-color:rgba(231,212,154,.2);background:rgba(201,162,39,.05)}
+.cream .data-table tbody td{color:var(--txt-dim);border-bottom-color:rgba(231,212,154,.08)}
+.cream .data-table tbody tr:hover{background:rgba(231,212,154,.05)}
+.cream .data-table td b{color:var(--txt)}
+.cream .data-table td .mono{color:var(--gold-lt)}
+.cream .table-note{color:var(--txt-dim2)}
+.cream .step{background:var(--ink);border-color:rgba(243,238,228,.14)}
+.cream .step h4{color:var(--cream)}
+.cream .step p{color:var(--txt-dim)}
+.entry{border-color:rgba(231,212,154,.14)}
+/* 场馆筛选与名录 */
+.op-bar button{border-color:rgba(231,212,154,.25);color:var(--txt-dim)}
+.op-bar button:hover{border-color:var(--gold-lt);color:var(--gold-lt)}
+.op-bar button.on{background:linear-gradient(135deg,var(--gold-lt),var(--gold));color:#14110A;border-color:transparent;font-weight:600}
+.casino-grid{background:rgba(231,212,154,.12);border-color:rgba(231,212,154,.12)}
+.casino{background:var(--ink-2)}
+.casino:hover{background:var(--ink-3);box-shadow:inset 3px 0 0 var(--gold)}
+.casino .op{color:var(--gold)}
+.casino h4{color:var(--cream)}
+.casino .note{color:var(--txt-dim)}
+.casino .chips span{border-color:rgba(231,212,154,.2);color:var(--txt-dim);background:rgba(255,255,255,.03)}
+.casino .chips span.vipc{border-color:rgba(201,162,39,.5);color:var(--gold-lt);background:rgba(201,162,39,.1)}
+.casino .cnt{color:rgba(243,238,228,.3)}
+/* 会籍卡 */
+.prog-card{background:var(--ink-2);border-color:rgba(231,212,154,.16)}
+.prog-card:hover{box-shadow:0 26px 50px -40px rgba(0,0,0,.9)}
+.prog-card .k{color:var(--gold)}
+.prog-card h4{color:var(--cream)}
+.prog-card .en{color:var(--txt-dim2)}
+.prog-card .conv{color:var(--txt-dim);border-top-color:rgba(231,212,154,.14)}
+.prog-card .vipname{color:var(--gold-lt)}
+.tierline{background:rgba(231,212,154,.12);border-color:rgba(231,212,154,.12)}
+.tierline span{background:var(--ink)}
+.tierline span b{color:var(--cream)}
+.tierline span i{color:var(--txt-dim2)}
+/* 商城预览 */
+.mall-item{background:var(--ink-2);border-color:rgba(231,212,154,.14)}
+.mall-item:hover{box-shadow:0 22px 40px -34px rgba(0,0,0,.9)}
+.mall-item .ico{color:var(--gold)}
+.mall-item h4{color:var(--cream)}
+.mall-item p{color:var(--txt-dim)}
+.mall-item .num{color:rgba(201,162,39,.4)}
+/* 台面几何规格 */
+.geo-figure{border-color:rgba(231,212,154,.16)}
+.geo-specs{border-top-color:rgba(231,212,154,.16)}
+.geo-specs div{border-bottom-color:rgba(231,212,154,.08);color:var(--txt-dim)}
+.geo-specs b{color:var(--cream)}
+/* 首页配套服务条 */
+.svc-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:26px}
+@media(max-width:900px){.svc-row{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:520px){.svc-row{grid-template-columns:1fr}}
+.svc-row a{display:flex;flex-direction:column;gap:5px;padding:18px 20px;border:1px solid rgba(231,212,154,.16);
+  border-radius:3px;background:rgba(255,255,255,.02);transition:.28s var(--ease)}
+.svc-row a:hover{border-color:rgba(231,212,154,.5);background:rgba(201,162,39,.07);transform:translateY(-2px)}
+.svc-row b{font-family:var(--serif);font-size:17px;font-weight:500;color:var(--cream)}
+.svc-row span{font-size:10.5px;letter-spacing:.08em;color:var(--txt-dim2)}
+.svc-row a:hover b{color:var(--gold-lt)}
 </style>
 <noscript><style>.view{display:block}</style></noscript>
 <script src="assets/auth.js?v=20261128a"></script>
@@ -583,8 +678,8 @@ footer{background:var(--ink);border-top:1px solid rgba(231,212,154,.13);padding:
       <span><b>澳门娱乐场模拟器</b><small>Macau Casino Simulator</small></span>
     </a>
     <div class="nav-links">
-      <a href="#/home" data-view="home" class="">首页</a>
-      <a href="#/bj" data-view="bj" class="on">21 点</a>
+      <a href="#/home" data-view="home" class="on">首页</a>
+      <a href="#/bj" data-view="bj">21 点</a>
       <a href="#/bac" data-view="bac">百家乐</a>
       <a href="#/slots" data-view="slots">老虎机</a>
       <a href="#/rules" data-view="rules">台规</a>
@@ -598,7 +693,7 @@ footer{background:var(--ink);border-top:1px solid rgba(231,212,154,.13);padding:
       <a href="life.html" class="auth-life">人生模式</a>
     <a class="auth-in" href="login.html">登录</a></div>
     <a class="btn-pill" href="https://github.com/laoyangnb666/macau-casino-simulator" target="_blank" rel="noopener">GitHub</a>
-    <a class="btn-pill" href="blackjack.html">进入牌桌</a>
+    <a class="btn-pill" href="lobby.html">游戏大厅</a>
     <button class="nav-toggle" id="navToggle" aria-label="菜单" aria-expanded="false"><i></i><i></i><i></i></button>
   </nav>
 </div>
@@ -606,8 +701,8 @@ footer{background:var(--ink);border-top:1px solid rgba(231,212,154,.13);padding:
 <nav class="rail-nav" id="railNav" aria-label="章节导航"><a href="#bj-intro" data-l="唯一有决策的桌面" class="on"></a></nav>
 
 <div class="mnav" id="mnav">
-  <a href="#/home" data-view="home" class="">首页总览</a>
-  <a href="#/bj" data-view="bj" class="on">21 点介绍 · 规则与厅房速览</a>
+  <a href="#/home" data-view="home" class="on">首页总览</a>
+  <a href="#/bj" data-view="bj">21 点介绍 · 规则与厅房速览</a>
   <a href="#/bac" data-view="bac">百家乐介绍 · 补牌表与场馆差异</a>
   <a href="#/slots" data-view="slots">老虎机介绍 · 机台目录与奖池</a>
   <a href="#/rules" data-view="rules">台规 · 几何 · 策略</a>
@@ -616,16 +711,17 @@ footer{background:var(--ink);border-top:1px solid rgba(231,212,154,.13);padding:
   <a href="#/history" data-view="history">赌权时间线</a>
   <a href="#/learn" data-view="learn">教学中心 · 概率表 · 术语</a>
   <a href="#/info" data-view="info">商城预览 · 问答 · 负责任赌博 · 更新日志</a>
+  <a href="lobby.html">游戏大厅 · 选择模式</a>
   <a href="blackjack.html">21 点台面</a>
   <a href="baccarat.html">百家乐台面</a>
   <a href="slots.html">老虎机厅</a>
   <a href="blackjack-mall.html">积分商城</a>
   <a href="member.html">会员中心</a>
-  <a href="life.html">人生模式 · 八种身世开局</a>
+  <a href="life.html">人生模式 · 十二种身世开局</a>
 </div>
 
 <main id="views">
-<div class="view" data-view="home" id="view-home">
+<div class="view on" data-view="home" id="view-home">
 <header class="hero" id="top">
   <div class="hero-bg" style="background-image:url('assets/img/hero.jpg')"></div>
   <div class="hero-spot" id="heroSpot" aria-hidden="true" style="--mx: 20.4%; --my: 94.4%;"></div>
@@ -633,23 +729,24 @@ footer{background:var(--ink);border-top:1px solid rgba(231,212,154,.13);padding:
   <div class="hero-frame" aria-hidden="true"></div>
   <span class="hero-meta" aria-hidden="true">Macao · 22°11′N 113°32′E · Est. 1847</span>
   <div class="hero-inner">
-    <span class="eyebrow"><i></i>Macao · 六门台 · 法定规章复刻 · 2026 台规版</span>
-    <h1>一张六门的台，<em>你只坐第三门。</em></h1>
+    <span class="eyebrow"><i></i>Macao · 21 点 · 百家乐 · 老虎机 · 人生模式</span>
+    <h1>四种玩法，<em>同一座澳门。</em></h1>
     <p class="hero-lead">
-      无底牌制、软 17 停牌、早投降、五张牌与三种附加注，<b>每一项都能在澳门的法定规章里找到出处</b>。
-      二十一家娱乐场、七档厅房、六套官方会籍、五十余张卡面 —— 坐下即是澳门。
+      六门 21 点按法定规章复刻，百家乐按 8 副牌靴与补牌表开牌，老虎机十一款机台逐台校准 RTP，
+      人生模式用十二种身世把赌桌装进一整段人生。<b>四种模式地位平等，没有主角与配角</b> ——
+      登录后进入游戏大厅，选一张门牌进去；二十一家娱乐场、七档厅房、六套会籍对它们一视同仁。
     </p>
     <div class="hero-cta">
-      <a class="btn-pill btn-gold" href="blackjack.html">进入 21 点台面</a>
-      <a class="btn-pill btn-line" href="#rules">先读台规</a>
+      <a class="btn-pill btn-gold" href="lobby.html">进入游戏大厅</a>
+      <a class="btn-pill btn-line" href="#rules">先读台规与概率</a>
       <a class="btn-pill btn-line" href="blackjack-mall.html">看看积分能换什么</a>
     </div>
     <div class="hero-stats">
-      <div><b data-count="21" data-counted="1">21</b><span>家娱乐场</span></div>
-      <div><b data-count="7" data-counted="1">7</b><span>档厅房</span></div>
-      <div><b data-count="6" data-counted="1">6</b><span>套会籍体系</span></div>
-      <div><b data-count="52" data-counted="1">52</b><span>张会员卡面</span></div>
-      <div><b data-count="200" data-counted="1">200<sup>+</sup></b><span>项官网礼遇</span></div>
+      <div><b data-count="4">4</b><span>种玩法模式</span></div>
+      <div><b data-count="21">21</b><span>家娱乐场</span></div>
+      <div><b data-count="11">11</b><span>款老虎机台</span></div>
+      <div><b data-count="12">12</b><span>种人生身世</span></div>
+      <div><b data-count="200">200<sup>+</sup></b><span>项官网礼遇</span></div>
     </div>
   </div>
   <span class="scroll-hint" aria-hidden="true"></span>
@@ -674,7 +771,7 @@ footer{background:var(--ink);border-top:1px solid rgba(231,212,154,.13);padding:
   <div class="q">
     <span class="eyebrow"><i></i>The House Edge · 期望值</span>
     <blockquote>桌上没有运气，<br><em>只有被装饰过的期望值。</em></blockquote>
-    <p>21 点的庄家优势可以低到 0.5%，也可以高到 2% 以上 —— 差别全写在台规里：BJ 赔 3:2 还是 6:5、软 17 停牌还是要牌、能不能早投降、能不能分 A 再分。下面把它们逐条摊开。</p>
+    <p>21 点的庄家优势可以低到 0.5%，百家乐庄注 1.06%，老虎机 RTP 89.8%–94.0% —— 差别全写在台规与赔付表里：BJ 赔 3:2 还是 6:5、免佣台庄 6 点赔多少、机台按场馆偏移几个点。人生模式则把这一切装进现金流：赢来的钱要付利息，输掉的钱要还债。下面把它们逐条摊开。</p>
   </div>
 </section>
 
@@ -682,64 +779,73 @@ footer{background:var(--ink);border-top:1px solid rgba(231,212,154,.13);padding:
 <section class="sec cream">
   <div class="wrap">
     <div class="sec-head reveal in">
-      <div class="kicker">Four Gates</div>
-      <h2>四个入口，<em>一条完整的链路。</em></h2>
-      <p>在牌桌上积累有效投注，换成会员卡与贵宾卡；再用积分兑换餐饮、住宿、演出、水疗与交通 —— 全部按六家公司官网公布的物业与项目整理，不虚构项目、不虚构档位。新手先从教学中心把规则与概率读明白。</p>
+      <div class="kicker">Four Modes · 四种玩法</div>
+      <h2>四张门牌，<em>地位完全一样。</em></h2>
+      <p>21 点、百家乐、老虎机、人生模式 —— 没有哪一张是「主游戏」。三张赌桌共用二十一家娱乐场、七档厅房与六套会籍；人生模式把三张赌桌装进一整段人生。点开任意一张门牌先读介绍，再决定坐下还是离开。</p>
     </div>
     <div class="entries quad">
-      <a class="entry reveal in" href="blackjack.html">
+      <a class="entry reveal in" href="#/bj">
         <span class="bg" style="background-image:url('assets/img/table.jpg')"></span>
         <span class="veil"></span>
-        <span class="no">01 / THE TABLE</span>
-        <h3>21 点台面</h3>
+        <span class="no">01 / BLACKJACK</span>
+        <h3>21 点</h3>
         <p>六门台、无底牌制、软 17 停牌，支持分门、加注、投降、五张牌与三种附加注。七档厅房各有独立台规，六家公司各自的品牌配色与获卡动效；同桌闲家一律明牌，所有人的牌你都看得见。</p>
         <div class="tags">
           <span class="tag">6 / 7 / 8 门</span>
           <span class="tag">4–8 副牌</span>
           <span class="tag">真数实时</span>
-          <span class="tag">全屏模式</span>
+          <span class="tag">法定规章</span>
         </div>
-        <span class="go">进入牌桌 →</span>
+        <span class="go">读 21 点介绍 →</span>
       </a>
-      <a class="entry gold-card reveal d1 in" href="blackjack-mall.html">
-        <span class="bg" style="background-image:url('assets/img/skyline.jpg')"></span>
+      <a class="entry reveal d1 in" href="#/bac">
+        <span class="bg" style="background-image:url('assets/img/login-hero.jpg')"></span>
         <span class="veil"></span>
-        <span class="no">02 / THE REWARDS</span>
-        <h3>积分商城</h3>
-        <p>金沙、银河、永利、美高梅、新濠、澳娱六册礼遇，支持搜索、排序、心愿单与每日精选。会员档位越高折扣越大，贵宾卡再叠加；每一件都能追到官网页面。</p>
+        <span class="no">02 / BACCARAT</span>
+        <h3>百家乐</h3>
+        <p>8 副牌靴、销牌、固定补牌表；庄赢抽水 5%，免佣台庄 6 点只赔一半。闲、庄、和、闲对、庄对、幸运 6 六种注码，珠盘路与大路按真实开牌顺序生成，咪牌习惯按场馆区分。</p>
         <div class="tags">
-          <span class="tag">七大类目</span>
-          <span class="tag">会员折扣</span>
-          <span class="tag">心愿单</span>
+          <span class="tag">8 副牌靴</span>
+          <span class="tag">免佣台</span>
+          <span class="tag">珠盘路 / 大路</span>
+          <span class="tag">幸运 6</span>
         </div>
-        <span class="go">进入商城 →</span>
+        <span class="go">读百家乐介绍 →</span>
       </a>
-      <a class="entry reveal d1 in" href="#/learn">
+      <a class="entry reveal d1 in" href="#/slots">
         <span class="bg" style="background-image:url('assets/img/hero.jpg')"></span>
         <span class="veil"></span>
-        <span class="no">03 / THE GUIDE</span>
-        <h3>教学中心</h3>
-        <p>三张桌面的新手流程逐步拆解：下注、决策、结算各一步；配百家乐 8 副精确概率、21 点爆牌率与庄家明牌分布、老虎机 RTP 与波动对照，以及九个核心术语。</p>
+        <span class="no">03 / SLOTS</span>
+        <h3>老虎机</h3>
+        <p>11 款机台、243 ways 与 20–30 线两种结构，RTP 从 89.8% 到 94.0% 逐台校准。3 个彩金触发 10 次免费游戏、全奖 ×2；四层累积奖池按投注同步累积，首页附 Blender 建模的立体机台可 360° 查看。</p>
         <div class="tags">
-          <span class="tag">三步上手</span>
-          <span class="tag">概率表</span>
-          <span class="tag">术语表</span>
+          <span class="tag">243 ways</span>
+          <span class="tag">免费游戏 ×2</span>
+          <span class="tag">累积奖池</span>
+          <span class="tag">3D 机台</span>
         </div>
-        <span class="go">开始学习 →</span>
+        <span class="go">读老虎机介绍 →</span>
       </a>
-      <a class="entry gold-card reveal d2" href="#/info">
-        <span class="bg" style="background-image:url('assets/img/dining.jpg')"></span>
+      <a class="entry gold-card reveal d2 in" href="life.html">
+        <span class="bg" style="background-image:url('assets/img/skyline.jpg')"></span>
         <span class="veil"></span>
-        <span class="no">04 / THE DESK</span>
-        <h3>资讯与服务台</h3>
-        <p>商城六类礼遇预览、十二问 FAQ、负责任赌博自查与限额建议、版本更新日志与本站说明 —— 模拟的边界、数据的来源，一次讲清楚。</p>
+        <span class="no">04 / LIFE</span>
+        <h3>人生模式</h3>
+        <p>十二种身世开局，每月三个行动点：打工、投资、进修、社交、就医、戒断、贷款，或者带着全部现金走进上面三张真实赌桌。职业升迁、婚恋家庭、抉择事件与十四种结局，输赢之后怎么活由你决定。</p>
         <div class="tags">
-          <span class="tag">FAQ</span>
-          <span class="tag">负责任赌博</span>
-          <span class="tag">更新日志</span>
+          <span class="tag">12 种身世</span>
+          <span class="tag">资金联动</span>
+          <span class="tag">14 种结局</span>
+          <span class="tag">16 枚成就</span>
         </div>
-        <span class="go">前往服务台 →</span>
+        <span class="go">开始第二人生 →</span>
       </a>
+    </div>
+    <div class="svc-row reveal">
+      <a href="blackjack-mall.html"><b>积分商城</b><span>六册礼遇 · 200+ 项兑换</span></a>
+      <a href="member.html"><b>会员中心</b><span>分游戏战绩 · 持卡与厅房</span></a>
+      <a href="#/learn"><b>教学中心</b><span>三步上手 · 概率表 · 术语</span></a>
+      <a href="#/info"><b>资讯服务台</b><span>FAQ · 负责任赌博 · 更新日志</span></a>
     </div>
   </div>
 </section>
@@ -748,39 +854,9 @@ footer{background:var(--ink);border-top:1px solid rgba(231,212,154,.13);padding:
 <section class="sec" id="more">
   <div class="wrap">
     <div class="sec-head reveal">
-      <div class="kicker">More Tables · 三张桌面</div>
-      <h2>21 点之外，<em>还有庄闲与转轮。</em></h2>
-      <p>澳门的赌收大头从来不是 21 点。百家乐占了绝大多数桌面流水，老虎机则占据了中场与角子机区的角落。两张新台面都按场馆与厅房做了差异化：百家乐的最低注、抽水方式与咪牌习惯不同；老虎机的机台型号、RTP 与注码区间不同。</p>
-    </div>
-    <div class="entries">
-      <a class="entry reveal" href="baccarat.html">
-        <span class="bg" style="background-image:url('assets/img/table.jpg')"></span>
-        <span class="veil"></span>
-        <span class="no">03 / BACCARAT</span>
-        <h3>百家乐台面</h3>
-        <p>8 副牌靴、销牌、固定补牌表；庄赢抽水 5%，免佣台庄 6 点只赔一半。闲、庄、和、闲对、庄对、幸运 6 六种注码，珠盘路与大路按真实开牌顺序生成。</p>
-        <div class="tags">
-          <span class="tag">8 副牌靴</span>
-          <span class="tag">免佣台</span>
-          <span class="tag">珠盘路 / 大路</span>
-          <span class="tag">幸运 6</span>
-        </div>
-        <span class="go">进入百家乐 →</span>
-      </a>
-      <a class="entry reveal d1" href="slots.html">
-        <span class="bg" style="background-image:url('assets/img/hero.jpg')"></span>
-        <span class="veil"></span>
-        <span class="no">04 / SLOTS</span>
-        <h3>老虎机厅</h3>
-        <p>11 款机台、243 ways 与 20–30 线两种结构，RTP 从 89.8% 到 94.0%。3 个彩金触发 10 次免费游戏、全奖 ×2；四层累积奖池按投注同步累积。</p>
-        <div class="tags">
-          <span class="tag">243 ways</span>
-          <span class="tag">免费游戏 ×2</span>
-          <span class="tag">累积奖池</span>
-          <span class="tag">RTP 校准</span>
-        </div>
-        <span class="go">进入老虎机厅 →</span>
-      </a>
+      <div class="kicker">House Edge · 同一张概率表</div>
+      <h2>三张赌桌，<em>期望值摆在一起。</em></h2>
+      <p>四种模式共用同一套概率口径：21 点看台规组合，百家乐看抽水方式，老虎机看机台标称与场馆偏移。人生模式不改变任何一张桌子的赔率——它只决定你带多少钱进去、输赢之后怎么活。把期望值摆在一起看，比任何「手感」都诚实。</p>
     </div>
 
     <div class="table-wrap reveal" style="margin-top:24px">
@@ -802,16 +878,16 @@ footer{background:var(--ink);border-top:1px solid rgba(231,212,154,.13);padding:
 
 <!-- ============ CTA（home 视图尾） ============ -->
 <section class="cta">
-  <h3>现在就可以坐下，<em>不用注册。</em></h3>
-  <p>全部数据只存在你自己的浏览器里，换页不丢，也不连接任何真实账户。虚拟资金、真实台规。</p>
+  <h3>先进大厅，<em>再选你的模式。</em></h3>
+  <p>21 点、百家乐、老虎机、人生模式在大厅里并排等你。全部数据只存在你自己的浏览器里，换页不丢，也不连接任何真实账户。虚拟资金、真实台规。</p>
   <div class="hero-cta">
-    <a class="btn-pill btn-gold" href="blackjack.html">打开牌桌</a>
+    <a class="btn-pill btn-gold" href="lobby.html">打开游戏大厅</a>
     <a class="btn-pill btn-line" href="blackjack-mall.html">看看能换什么</a>
   </div>
 </section>
 </div><!-- /view-home -->
 
-<div class="view on" data-view="bj" id="view-bj">
+<div class="view" data-view="bj" id="view-bj">
 <div class="view-head">
   <div class="wrap">
     <div class="sec-head">
@@ -1019,6 +1095,27 @@ footer{background:var(--ink);border-top:1px solid rgba(231,212,154,.13);padding:
       <div class="kicker">Slots · 转轮与奖池</div>
       <h2>老虎机：<em>十一台机，四种性格。</em></h2>
       <p>中场与角子机区的角落属于转轮。模拟器收录 11 台机：243 ways 与 20–30 固定线两种结构、低中到高四档波动、0.05–2,000 MOP 注码区间；免费游戏与四层累积奖池独立运转，RTP 按场馆逐台校准。</p>
+    </div>
+    <div class="slot-hero reveal">
+      <div class="slot-stage">
+        <div class="halo" aria-hidden="true"></div>
+        <div class="inner">
+          <img src="assets/img/slot-machine-3d.png" alt="老虎机立体模型：酒红机柜、金色饰条、JACKPOT 灯箱与三转轮">
+          <div class="hint">Blender 建模 · 拖拽 360° 旋转</div>
+        </div>
+      </div>
+      <div class="slot-copy">
+        <div class="kicker">The Cabinet · 机台解剖</div>
+        <h3>一台机，<em>五个部件。</em></h3>
+        <p>左侧是按经典立式机台建模的立体展示，可拖拽旋转查看每一面。真实机台的功能分区与模拟器一一对应——灯箱公示奖池，转轮窗决定命中，按钮台控制注额与节奏。</p>
+        <ul class="slot-parts">
+          <li><b>顶部灯箱</b><span>JACKPOT 灯牌与环绕灯珠：对应四层累积奖池公示，命中超级大奖时全厅联动。</span></li>
+          <li><b>转轮窗</b><span>7 / BAR / 7 三转轮：ways 机按相邻列连续计数，线机按 20–30 条赔付线判定。</span></li>
+          <li><b>按钮台</b><span>五个发光圆钮：注额加减、最大注、开始与自动转；turbo 加速可开关。</span></li>
+          <li><b>侧拉杆</b><span>经典拉杆等价于「开始」键，纯粹仪式感，不改变任何概率。</span></li>
+          <li><b>退币盘</b><span>派彩出口：模拟器里对应余额实时结算，每一转写入终身统计。</span></li>
+        </ul>
+      </div>
     </div>
     <div class="rules reveal">
       <div class="rule"><span class="idx">01</span><h4>243 ways 与固定线</h4><p>ways 机按相邻列符号连续计数（3×3×3×3×3），线机按 20 / 25 / 30 条赔付线判定。<em>结构决定命中形状</em>，不是赔率高低。</p></div>
@@ -1229,7 +1326,7 @@ footer{background:var(--ink);border-top:1px solid rgba(231,212,154,.13);padding:
           <div><span>发牌顺序</span><b>逐门发出，庄家最后</b></div>
           <div><span>结算</span><b>每门独立</b></div>
         </div>
-        <p class="table-note" style="color:var(--dark-dim2)">庄家只先开一张明牌（无底牌制），这是澳门台与美式台最大的结构差别：闲家先行动，庄家第二张牌在所有门结算前才补发，所以分门与加注遇庄家 Blackjack <b>只失原注</b>。</p>
+        <p class="table-note" style="color:var(--txt-dim2)">庄家只先开一张明牌（无底牌制），这是澳门台与美式台最大的结构差别：闲家先行动，庄家第二张牌在所有门结算前才补发，所以分门与加注遇庄家 Blackjack <b>只失原注</b>。</p>
       </div>
     </div>
   </div>
@@ -1443,7 +1540,7 @@ footer{background:var(--ink);border-top:1px solid rgba(231,212,154,.13);padding:
       <article class="casino" data-op="澳娱综合"><span class="cnt">20</span><div class="op">澳娱综合 · SJM</div><h4>回力海立方</h4><p class="note">码头旁，中转场，洗牌机为主；海景贵宾厅规模不大。</p><div class="chips"><span>中场</span><span>高额区</span><span class="vipc">贵宾厅</span></div></article>
       <article class="casino" data-op="卫星场"><span class="cnt">21</span><div class="op">卫星场 · Satellite</div><h4>十六浦</h4><p class="note">内港卫星场，台规偏保守：每局销两张牌、6:5 赔付。</p><div class="chips"><span>普通场</span><span>中场</span></div></article>
     </div>
-    <p class="table-note reveal" style="color:var(--dark-dim2)">注：凯旋门为澳娱综合卫星场，台规偏保守、只开普通场与中场；厅房开关与最低注为模拟口径，现场以场馆公示为准。</p>
+    <p class="table-note reveal" style="color:var(--txt-dim2)">注：凯旋门为澳娱综合卫星场，台规偏保守、只开普通场与中场；厅房开关与最低注为模拟口径，现场以场馆公示为准。</p>
   </div>
 </section>
 
@@ -1986,7 +2083,7 @@ footer{background:var(--ink);border-top:1px solid rgba(231,212,154,.13);padding:
         </div>
         <div class="hero-cta" style="margin-top:32px">
           <a class="btn-pill" href="blackjack-mall.html" style="background:#0A0C0D;color:var(--cream)">浏览全部礼遇</a>
-          <a class="btn-pill" href="member.html" style="border-color:rgba(27,30,28,.24);color:var(--dark-txt)">我的凭证与核销</a>
+          <a class="btn-pill" href="member.html" style="border-color:rgba(231,212,154,.3);color:var(--gold-lt)">我的凭证与核销</a>
         </div>
       </div>
     </div>
@@ -2379,5 +2476,6 @@ footer{background:var(--ink);border-top:1px solid rgba(231,212,154,.13);padding:
 }
 </script>
 <script type="module" src="assets/card3d.js?v=20261121a"></script>
+<script type="module" src="assets/slot3d.js?v=20261208c"></script>
 
 </body></html>
