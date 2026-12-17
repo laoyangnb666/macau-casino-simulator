@@ -82,24 +82,35 @@
   function logout() { try { localStorage.removeItem(SKEY); } catch (e) {} }
 
   /* ---------- 按账号隔离的存储键 ----------
-     玩法数据一律挂在 base.<用户名> 下，新账号从零开始。
-     一次性迁移：账号键不存在而旧全局键存在时，把旧进度认领到
-     当前账号并删除全局键（更新后首个登录的账号继承旧进度）。 */
+     玩法数据一律挂在 base.<用户名> 下，新账号从零开始，
+     绝不继承任何旧全局进度。 */
   function key(base) {
     var s = session();
-    if (!s) return base;
-    var k = base + '.' + s.u;
+    return s ? base + '.' + s.u : base;
+  }
+
+  /* ---------- 一次性清理旧世代数据 ----------
+     删除旧全局键，以及早期「首登继承」逻辑误认领到账号下的键，
+     保证更新后任何账号都从零开始。
+     不受影响：人生存档（本就按账号隔离）、账号与会话、
+     全站共享奖池 slot.jp.v1、蒙特卡洛校准缓存 slot.cal.v2。 */
+  (function cleanupLegacy() {
+    var MARK = 'bj.isolation.clean.v2';
+    var BASES = ['bj.wallet.v1', 'bj.stats.v1', 'bac.bank.v1', 'bac.pref.v1',
+      'slot.bank.v1', 'slot.pref.v1', 'slot.fs.v1', 'bj.mall.fav.v1', 'bj.lobby.last.v1'];
     try {
-      if (localStorage.getItem(k) === null) {
-        var legacy = localStorage.getItem(base);
-        if (legacy !== null) {
-          localStorage.setItem(k, legacy);
-          localStorage.removeItem(base);
+      if (localStorage.getItem(MARK)) return;
+      var drop = [];
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        for (var j = 0; j < BASES.length; j++) {
+          if (k === BASES[j] || k.indexOf(BASES[j] + '.') === 0) { drop.push(k); break; }
         }
       }
+      for (var d = 0; d < drop.length; d++) localStorage.removeItem(drop[d]);
+      localStorage.setItem(MARK, '1');
     } catch (e) {}
-    return k;
-  }
+  })();
 
   /* next 只允许本站页面，防开放重定向；未指定时落到「游戏大厅」模式菜单 */
   function safeNext() {
