@@ -138,7 +138,7 @@ body.lobbypage a{color:inherit}
   .mode p{min-height:0}
 }
 </style>
-<script src="assets/auth.js?v=20261128a"></script>
+<script src="assets/auth.js?v=20261217a"></script>
 </head>
 <body class="lobbypage">
 <div class="lb-bg" aria-hidden="true"></div>
@@ -202,12 +202,12 @@ body.lobbypage a{color:inherit}
   </div>
 </main>
 
-<script src="assets/bj-stats.js?v=20261128a"></script>
+<script src="assets/bj-stats.js?v=20261217a"></script>
 <script>
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var LAST = 'bj.lobby.last.v1';
+  var LAST = BJAuth.key('bj.lobby.last.v1');
   var sess = window.BJAuth ? BJAuth.session() : null;
   var uname = sess ? sess.u : 'guest';
 
@@ -236,7 +236,7 @@ body.lobbypage a{color:inherit}
 
   /* ---------- 读取各模式真实进度 ---------- */
   var st = window.BJStats ? BJStats.load() : { bj: {}, bac: {}, slot: {} };
-  var wallet = json('bj.wallet.v1', { venue: 0, mem: {}, orders: [] });
+  var wallet = json(BJAuth.key('bj.wallet.v1'), { venue: 0, mem: {}, orders: [] });
   var life = json('bj.life.v1.' + uname, null);
   var lifeDex = json('bj.life.dex.v1.' + uname, []);
   var lifeAch = json('bj.life.ach.v1.' + uname, []);
@@ -310,7 +310,7 @@ body.lobbypage a{color:inherit}
       desc: '庄闲和、对子、幸运 6，庄抽水台与免佣台两种规则。珠盘路、大路、大眼仔与小路同步记录，限红按场馆原规则。',
       stats: stat('累计局数', (+st.bac.rounds || 0).toLocaleString('zh-CN')) +
              stat('终身盈亏', signed(bacNet), plCls(bacNet)) +
-             stat('台面余额', fmt(num('bac.bank.v1', 200000))),
+             stat('台面余额', fmt(num(BJAuth.key('bac.bank.v1'), 200000))),
       note: '余额跨会话保留',
       tag: (+st.bac.rounds || 0) ? '' : '全新'
     },
@@ -320,7 +320,7 @@ body.lobbypage a{color:inherit}
       desc: '按场馆校准 RTP 的 11 款机台，免费游戏、倍率符号与四层累积奖池。奖池全站共享，中奖记录写入会员中心。',
       stats: stat('累计转数', (+st.slot.spins || 0).toLocaleString('zh-CN')) +
              stat('终身盈亏', signed(slotNet), plCls(slotNet)) +
-             stat('机台余额', fmt(num('slot.bank.v1', 100000))),
+             stat('机台余额', fmt(num(BJAuth.key('slot.bank.v1'), 100000))),
       note: '奖池实时累积',
       tag: (+st.slot.spins || 0) ? '' : '全新'
     },

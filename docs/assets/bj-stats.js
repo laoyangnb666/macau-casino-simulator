@@ -1,12 +1,12 @@
 /* ============================================================
    bj-stats.js — 三游戏终身统计（跨页面共享，会员中心数据源）
-   键 bj.stats.v1：{ v, bj:{...}, bac:{...}, slot:{...} }
+   键 bj.stats.v1.<用户名>（按账号隔离）：{ v, bj:{...}, bac:{...}, slot:{...} }
    add(game, delta, maxes)：delta 数值累加；maxes 按 Math.max 合并
    口径：自本模块上线起累计；会话面板仍由各游戏自行维护
    ============================================================ */
 (function () {
   'use strict';
-  const KEY = 'bj.stats.v1';
+  const KEY = window.BJAuth ? BJAuth.key('bj.stats.v1') : 'bj.stats.v1';
   const VERSION = 1;
 
   function blank() {

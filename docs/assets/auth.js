@@ -81,6 +81,26 @@
   }
   function logout() { try { localStorage.removeItem(SKEY); } catch (e) {} }
 
+  /* ---------- 按账号隔离的存储键 ----------
+     玩法数据一律挂在 base.<用户名> 下，新账号从零开始。
+     一次性迁移：账号键不存在而旧全局键存在时，把旧进度认领到
+     当前账号并删除全局键（更新后首个登录的账号继承旧进度）。 */
+  function key(base) {
+    var s = session();
+    if (!s) return base;
+    var k = base + '.' + s.u;
+    try {
+      if (localStorage.getItem(k) === null) {
+        var legacy = localStorage.getItem(base);
+        if (legacy !== null) {
+          localStorage.setItem(k, legacy);
+          localStorage.removeItem(base);
+        }
+      }
+    } catch (e) {}
+    return k;
+  }
+
   /* next 只允许本站页面，防开放重定向；未指定时落到「游戏大厅」模式菜单 */
   function safeNext() {
     var n = 'lobby.html';
@@ -180,5 +200,5 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 
-  window.BJAuth = { session: session, login: login, register: register, logout: logout, safeNext: safeNext };
+  window.BJAuth = { session: session, login: login, register: register, logout: logout, safeNext: safeNext, key: key };
 })();

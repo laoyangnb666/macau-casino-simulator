@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN" data-auth="required">
 <head>
 <meta charset="utf-8">
@@ -976,7 +976,7 @@ body:is(.lux-2,.lux-3,.lux-4) .tablewrap{
   border-radius:9px;font-weight:500
 }
 .btn-bj:hover:not(:disabled){border-color:rgba(201,162,39,.62);background:rgba(201,162,39,.10);color:#fff}
-.btn-bj:disabled{opacity:.26}
+.btn-bj:disabled{opacity:.45;filter:saturate(.55)}
 .btn-bj.pri{
   background:linear-gradient(135deg,#FFF6CE 0%,#E3C56A 36%,#C9A227 64%,#9A7415 100%);
   border-color:rgba(255,246,206,.5);color:#1A1208;font-weight:600;
@@ -1194,7 +1194,7 @@ body:is(.lux-2,.lux-3,.lux-4) footer{color:rgba(243,238,228,.50)!important;borde
   .sec-rule span{letter-spacing:2px}
 }
 </style>
-<script src="assets/auth.js?v=20261128a"></script>
+<script src="assets/auth.js?v=20261217a"></script>
 </head>
 <body class="luxpage">
 <script>document.documentElement.className += ' js';</script>
@@ -1612,11 +1612,11 @@ body:is(.lux-2,.lux-3,.lux-4) footer{color:rgba(243,238,228,.50)!important;borde
 <script src="assets/i18n.js"></script>
 <script src="assets/i18n-bj.js"></script>
 <script src="assets/bj-casinos.js"></script>
-<script src="assets/bj-wallet.js?v=20261114d"></script>
+<script src="assets/bj-wallet.js?v=20261217a"></script>
 <script src="assets/bj-core.js"></script>
-<script src="assets/bj-stats.js?v=20261119d"></script>
-<script src="assets/life-core.js?v=20261128a"></script>
-<script src="assets/life-bridge.js?v=20261128a"></script>
+<script src="assets/bj-stats.js?v=20261217a"></script>
+<script src="assets/life-core.js?v=20261209a"></script>
+<script src="assets/life-bridge.js?v=20261209a"></script>
 <script src="assets/bj-card.js?v=20261119d"></script>
 <script>
 /* ============================================================
@@ -1734,7 +1734,7 @@ const BJ = (() => {
   let betStack = [500];          // 桌上叠着的筹码面值，累加/撤回都作用在这上面
   let sideBet = { pair: 0, seven: 0, ou: 'none' };
   let insuranceAmt = 0;
-  let timer = null, busy = false;
+  let timer = null, busy = false, settleTimer = null, pendingShuffle = false;
   let st = { rounds: 0, w: 0, l: 0, d: 0, bj: 0, side: 0, pl: 0, turnover: 0 };
   let beads = [], loseRun = 0, maxLose = 0, busts = 0;
   let recent = [];
@@ -1877,7 +1877,12 @@ const BJ = (() => {
   }
   function draw(){
     if (equipment === 'csm'){ if (shoe.length < 12) buildShoe(); }
-    else if (shoe.length <= cutAt){ buildShoe(); flash(EN ? 'Cut card reached — reshuffling.' : '过白咭，重新洗牌。'); }
+    else if (shoe.length <= cutAt){
+      /* 过白咭只在本局结束后重洗，避免一局中途换靴导致已发出的牌回到新靴 */
+      if (!busy && phase === 'bet'){ buildShoe(); flash(EN ? 'Cut card reached — reshuffling.' : '过白咭，重新洗牌。'); }
+      else if (!shoe.length){ buildShoe(); }
+      else pendingShuffle = true;
+    }
     const c = shoe.pop();
     rc += CORE.hiLo(c.r);
     return c;
@@ -1893,7 +1898,7 @@ const BJ = (() => {
   const decksLeft = () => Math.max(0.5, shoe.length / 52);
 
   /* ---------- 渲染 ---------- */
-  const fmt = n => (n < 0 ? '-' : '') + Math.abs(Math.round(n)).toLocaleString();
+  const fmt = n => { const r = Math.round(n * 10) / 10; return (r < 0 ? '-' : '') + Math.abs(r).toLocaleString('zh-CN', { maximumFractionDigits: 1 }); };
   /* 座位表用的紧凑数字：1,050,000 → 105万，避免窄栏里挤成一团 */
   const fmtShort = n => {
     const a = Math.abs(n);
@@ -2082,7 +2087,8 @@ const BJ = (() => {
   function addBet(v){
     if (phase !== 'bet' || busy) return;
     v = Math.floor(v);
-    if (!v || v <= 0){ flash(EN ? 'The bet must be greater than 0.' : '下注金额必须大于 0。'); return; }
+    if (!isFinite(v) || v <= 0){ flash(EN ? 'The bet must be greater than 0.' : '下注金额必须大于 0。'); return; }
+    if (v > 1e9){ flash(EN ? 'Bet amount too large.' : '下注金额过大。'); return; }
     if (humanBet + v > betMax()){
       flash(EN
         ? `Table cap <b>${fmt(betMax())}</b>; already staked ${fmt(humanBet)}.`
@@ -2538,6 +2544,7 @@ const BJ = (() => {
     if (sideBet.ou !== 'none') me.side.push({ key: 'ou', dir: sideBet.ou, label: sideBet.ou === 'over' ? '13上' : '13下' });
     const sideStake = sideBetTotal();
     me.bank -= sideStake;
+    if (LIFE) window.BJLifeBridge.persist(me.bank);   // 扣款即落盘，发牌中刷新不退注
 
     // 同桌 AI 下注（空位不参与）
     for (const s of seats){
@@ -2591,6 +2598,8 @@ const BJ = (() => {
     for (const s of seats){
       if (!s.hands.length) continue;
       const h = s.hands[0];
+      s.first2 = h.cards.slice(0, 2);   // 附加注按原始两张判定，不受分牌影响
+      s.sideThird = null;
       if (isBJ(h)){ h.done = true; h.natBJ = true; }
       else if (val(h.cards) === 21) h.done = true;
       checkSpecial(h);
@@ -2676,7 +2685,7 @@ const BJ = (() => {
     else if (act === 'SURR'){ h.surrendered = true; h.done = true; h.act = '放弃'; }
     else if (act === 'SPLIT'){ h.act = '分门'; doSplit(s, h); }
     render();
-    timer = setTimeout(() => { activeHand++; nextTurn(); }, 330);
+    timer = setTimeout(() => { if (h.done) activeHand++; nextTurn(); }, 330);
   }
 
   function doSplit(s, h){
@@ -2706,6 +2715,7 @@ const BJ = (() => {
     const ci = h.cards.length;
     h.cards.push(draw());
     flyKeys.add(`s${HUMAN}h${activeHand}c${ci}`);
+    if (s.hands.length === 1 && activeHand === 0 && h.cards.length === 3) s.sideThird = h.cards[2];
     if (checkSpecial(h)){ h.done = true; activeHand++; nextTurn(); return; }
     const v = val(h.cards);
     if (v >= 21){ h.done = true; activeHand++; nextTurn(); return; }
@@ -2723,6 +2733,7 @@ const BJ = (() => {
     const ci = h.cards.length;
     h.cards.push(draw());
     flyKeys.add(`s${HUMAN}h${activeHand}c${ci}`);
+    if (s.hands.length === 1 && activeHand === 0 && h.cards.length === 3) s.sideThird = h.cards[2];
     h.done = true; checkSpecial(h);
     activeHand++; nextTurn();
   }
@@ -2844,8 +2855,8 @@ const BJ = (() => {
       if (!s.hands.length) continue;
       let payout = 0;   // 只累加「返还给玩家」的钱
 
-      // ---- 附加注 ----
-      const first2 = s.hands[0].cards;
+      // ---- 附加注（按发牌时的原始两张判定，分牌不改判） ----
+      const first2 = s.first2 || s.hands[0].cards;
       let sideWin = 0, sideStakeTotal = 0;
       const sideLines = [];
       for (const sb of s.side){
@@ -2862,7 +2873,7 @@ const BJ = (() => {
           if (!both7) desc = EN ? '7 missed' : '7 未中';
           else {
             const suited2 = a.s === b.s;
-            const third = s.hands[0].cards[2];
+            const third = s.sideThird || (s.hands.length === 1 ? s.hands[0].cards[2] : null);
             if (third && third.r === '7'){
               const suited3 = suited2 && third.s === a.s;
               const pay = suited3 ? 5000 : 500;
@@ -2896,13 +2907,21 @@ const BJ = (() => {
       }
 
       if (dBJ){
-        const nat = live.filter(h => h.natBJ);
-        if (nat.length){
-          nat.forEach(h => { h.result = RL.p; h.plRes = 0; payout += h.bet; mainLines.push(EN ? `push ${RL.ret}` : `和局 ${RL.ret}`); });
-        } else if (live.length){
-          payout += Math.min(orig, staked);
-          live.forEach(h => { h.result = EN ? 'original' : '原注'; h.plRes = -1; });
-          mainLines.push(`${EN ? 'original' : '原注'} -${fmt(Math.min(orig, staked))}`);
+        /* 庄家 BJ：爆牌/投降/五张牌手已按各自规则结算，不参与 OBBO 原注退回 */
+        let obboStake = 0;
+        for (const h of live){
+          const label = h.cards.map(c => c.r).join('');
+          if (h.surrendered){ h.result = RL.surr; h.plRes = -0.5; payout += h.bet * 0.5; mainLines.push(`${RL.surr} -${fmt(h.bet * 0.5)}`); continue; }
+          if (h.five){ h.result = RL.five; h.plRes = -0.5; payout += h.bet * 0.5; mainLines.push(`${RL.five} -${fmt(h.bet * 0.5)}`); continue; }
+          if (val(h.cards) > 21){ h.result = RL.bust; h.plRes = -1; mainLines.push(`${label} ${RL.bust} -${fmt(h.bet)}`); continue; }
+          if (h.natBJ){ h.result = RL.p; h.plRes = 0; payout += h.bet; mainLines.push(EN ? `push ${RL.ret}` : `和局 ${RL.ret}`); continue; }
+          obboStake += h.bet;
+          h.result = EN ? 'original' : '原注'; h.plRes = -1;
+        }
+        if (obboStake > 0){
+          const back = Math.min(orig, obboStake);
+          payout += back;
+          mainLines.push(`${EN ? 'original' : '原注'} -${fmt(back)}`);
         }
       } else {
         for (const h of live){
@@ -2968,7 +2987,7 @@ const BJ = (() => {
           window.BJStats.add('bj', {
             rounds: 1, turnover: stakedTotal, pl: realPL,
             w: realPL > 0 ? 1 : 0, l: realPL < 0 ? 1 : 0, d: realPL === 0 ? 1 : 0,
-            bj: st.bj - bj0, bust: kind === 'bust' ? 1 : 0, side: st.side - side0
+            bj: st.bj - bj0, bust: busted ? 1 : 0, side: st.side - side0
           });
         }
         /* 人生模式：台面余额与净输赢实时回写人生现金 */
@@ -3008,7 +3027,9 @@ const BJ = (() => {
       押出 <b>${fmt(lastRound.stake)}</b> · 收回 <b>${fmt(lastRound.ret)}</b>　
       <span class="hl">本局 ${net > 0 ? '+' : ''}${fmt(net)}</span>`);
 
-    setTimeout(() => {
+    settleTimer = setTimeout(() => {
+      settleTimer = null;
+      if (pendingShuffle){ pendingShuffle = false; buildShoe(); flash(EN ? 'Cut card reached — reshuffling.' : '过白咭，重新洗牌。'); }
       phase = 'bet'; setStage(0);
       seats.forEach(s => { s.pendingBet = 0; });
       flyKeys.clear();
@@ -3257,6 +3278,11 @@ const BJ = (() => {
       updateSeatSelect();
     });
     el.cfgVenue.addEventListener('change', () => {
+      if (phase !== 'bet' || busy){
+        el.cfgVenue.value = String(cfg.venue);
+        flash(EN ? 'Round in progress — change venue after settlement.' : '本局进行中，结算后再换场。');
+        return;
+      }
       const idx = +el.cfgVenue.value;
       const c = CASINOS[idx];
       if (!c.rooms.some((r, i) => roomOpen(idx, i))){
@@ -3274,6 +3300,11 @@ const BJ = (() => {
       el.cfgSeats.value = String(r.seats);
     });
     el.cfgRoom.addEventListener('change', () => {
+      if (phase !== 'bet' || busy){
+        el.cfgRoom.value = String(cfg.room);
+        flash(EN ? 'Round in progress — change room after settlement.' : '本局进行中，结算后再换厅房。');
+        return;
+      }
       cfg.room = +el.cfgRoom.value;
       const r = curCasino().rooms[cfg.room];
       el.cfgBank.value = bankFor(r);
@@ -3309,9 +3340,17 @@ const BJ = (() => {
       seg.addEventListener('click', e => {
         const b = e.target.closest('button');
         if (!b) return;
+        const k = seg.dataset.side, v = b.dataset.v;
+        if (phase !== 'bet' || busy){
+          const cur = k === 'pair' ? String(sideBet.pair) : k === 'seven' ? String(sideBet.seven) : sideBet.ou;
+          const z = seg.querySelector(`button[data-v="${cur}"]`);
+          seg.querySelectorAll('button').forEach(x => x.classList.remove('on'));
+          if (z) z.classList.add('on');
+          flash(EN ? 'Side bets are locked once the round starts.' : '本局已开始，附加注不能再改。');
+          return;
+        }
         seg.querySelectorAll('button').forEach(x => x.classList.remove('on'));
         b.classList.add('on');
-        const k = seg.dataset.side, v = b.dataset.v;
         if (k === 'pair') sideBet.pair = +v;
         else if (k === 'seven') sideBet.seven = +v;
         else sideBet.ou = v;
@@ -3518,6 +3557,9 @@ Scope: side bets excluded; splits and doubles settled OBBO.`
   }
 
   function resetSession(){
+    clearTimeout(timer); timer = null;
+    clearTimeout(settleTimer); settleTimer = null;
+    pendingShuffle = false;
     st = { rounds: 0, w: 0, l: 0, d: 0, bj: 0, side: 0, pl: 0, turnover: 0 };
     beads = []; loseRun = 0; maxLose = 0; busts = 0; recent = [];
     lastRound = null;                  // 换台只清本桌展示，会员积分与贵宾卡按卡系保留
@@ -3570,6 +3612,10 @@ Scope: side bets excluded; splits and doubles settled OBBO.`
   }
 
   function applySettings(){
+    if (phase !== 'bet' || busy){
+      flash(EN ? 'Round in progress — apply settings after settlement.' : '本局进行中，结算后再应用设置。');
+      return;
+    }
     const venueIdx = Math.min(+el.cfgVenue.value || 0, CASINOS.length - 1);
     const roomIdx = Math.max(0, +el.cfgRoom.value || 0);
     cfg.unlock = el.cfgUnlock && el.cfgUnlock.value === '1';

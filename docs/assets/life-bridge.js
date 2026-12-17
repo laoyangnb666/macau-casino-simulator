@@ -18,6 +18,11 @@
   var s = L.load();
   if (!s) { location.replace('life.html'); return; }
   if (s.ending || s.pending) { location.replace('life.html'); return; }
+  /* 入场门禁：已有进行中的牌局会话则续局；否则必须通过 gambleOpen（行动点/禁令月/现金门槛） */
+  if (!s.session) {
+    var gate = L.gambleOpen();
+    if (!gate.ok) { location.replace('life.html'); return; }
+  }
 
   document.documentElement.classList.add('life-mode');
 
@@ -107,6 +112,7 @@
     active: true,
     bank: function () { return Math.max(0, cashNow()); },
     sync: sync,
+    persist: function (bank) { L.persistBank(bank); refreshHud(); },
     borrow: borrow,
     refresh: refreshHud,
     leave: function () { location.href = 'life.html'; }

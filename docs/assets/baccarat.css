@@ -283,13 +283,17 @@ body.bacpage a{color:inherit}
 .roadbox h4{display:flex;justify-content:space-between;align-items:center;margin:0 0 10px;
   font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:rgba(235,217,143,.68);font-weight:500}
 .roadbox h4 span{font-size:8.5px;letter-spacing:0;color:rgba(244,237,219,.32);text-transform:none}
-.beadgrid{display:grid;grid-template-columns:repeat(10,1fr);gap:3px}
+.beadgrid{display:grid;grid-template-rows:repeat(6,1fr);grid-auto-flow:column;grid-auto-columns:1fr;gap:3px}
 .bead{aspect-ratio:1;border-radius:4px;display:grid;place-items:center;font-family:ui-monospace,monospace;
   font-size:8px;border:1px solid rgba(255,255,255,.05);background:rgba(255,255,255,.02);color:transparent}
 .bead.p{background:linear-gradient(160deg,#3E84BC,#24567E);color:#EAF4FF;border-color:rgba(120,180,220,.4)}
 .bead.b{background:linear-gradient(160deg,#C64A50,#8E2028);color:#FFE7E7;border-color:rgba(220,120,120,.4)}
 .bead.t{background:linear-gradient(160deg,#3FA76C,#1F6A42);color:#E7FFF0;border-color:rgba(110,200,150,.4)}
 .bead.empty{background:rgba(255,255,255,.015)}
+.bead{position:relative}
+.bead .pd{position:absolute;width:5px;height:5px;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.4)}
+.bead .pd.pp{left:2px;top:2px;background:#7FB6E4}
+.bead .pd.bp{right:2px;bottom:2px;background:#F08A8E}
 .bigroad{display:grid;grid-auto-flow:column;grid-template-rows:repeat(6,1fr);grid-auto-columns:22px;
   gap:2px;min-height:132px;overflow-x:auto;overflow-y:hidden}
 .bcell{position:relative;aspect-ratio:1;border-radius:3px}

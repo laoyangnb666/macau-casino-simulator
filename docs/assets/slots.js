@@ -141,10 +141,11 @@
   }
 
   /* ---------------- 本地存储 ---------------- */
-  const BANK_KEY = 'slot.bank.v1';
-  const PREF_KEY = 'slot.pref.v1';
-  const JP_KEY = 'slot.jp.v1';
-  const CAL_KEY = 'slot.cal.v2';
+  const BANK_KEY = window.BJAuth ? BJAuth.key('slot.bank.v1') : 'slot.bank.v1';
+  const PREF_KEY = window.BJAuth ? BJAuth.key('slot.pref.v1') : 'slot.pref.v1';
+  const JP_KEY = 'slot.jp.v1';      // 四层奖池全站共享（设计口径），不按账号隔离
+  const CAL_KEY = 'slot.cal.v2';    // 蒙特卡洛校准缓存：技术数据，非游玩记录
+  const FS_KEY = window.BJAuth ? BJAuth.key('slot.fs.v1') : 'slot.fs.v1';
 
   function loadJSON(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
   function saveJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -159,6 +160,11 @@
     if (LIFE) return;   // 人生模式余额属于人生存档，不写普通模式本金键
     localStorage.setItem(BANK_KEY, String(state.bank));
   }
+  /* 免费游戏进度持久化：刷新不丢剩余次数，且锁定触发时的注额与机台 */
+  function saveFs() {
+    if (state.free > 0) saveJSON(FS_KEY, { m: state.machineId, free: state.free, bet: state.fsBet });
+    else localStorage.removeItem(FS_KEY);
+  }
 
   const prefs = loadJSON(PREF_KEY) || {};
   const state = {
@@ -170,6 +176,7 @@
     turbo: !!prefs.turbo,
     auto: 0,
     free: 0,
+    fsBet: 0,
     fsMult: 2,
     spinning: false,
     scale: 1,
@@ -246,7 +253,7 @@
         while (run < 5 && counts[run] > 0) run++;
         if (run < 3) continue;
         const ways = counts.slice(0, run).reduce((a, b) => a * b, 1);
-        const amt = pay[s][run] * ways;
+        const amt = pay[s][run] * ways * bet;
         if (!amt) continue;
         win += amt;
         const pos = [];
@@ -345,11 +352,16 @@
     }).join('');
     $$('.mach', host).forEach(b => b.addEventListener('click', () => {
       if (state.spinning) return msg('转轮停止后再换机台');
+      if (state.free > 0) return msg('免费游戏期间不能换机台');
+      const prevBet = currentBet();
       state.machineId = b.dataset.m;
       prefs.machineId = state.machineId;
       saveJSON(PREF_KEY, prefs);
       const lv = betLevels(machine());
-      state.betIdx = Math.min(state.betIdx, lv.length - 1);
+      /* 尽量保持原注额：找最接近的注档，而不是沿用旧序号 */
+      let bi = 0;
+      lv.forEach((v, i) => { if (Math.abs(v - prevBet) < Math.abs(lv[bi] - prevBet)) bi = i; });
+      state.betIdx = bi;
       renderMachine();
     }));
   }
@@ -505,8 +517,9 @@
   async function spin() {
     if (state.spinning) { state.auto = 0; return; }
     const m = machine();
-    const bet = currentBet();
     const isFree = state.free > 0;
+    /* 免费游戏按触发时的注额结算，禁止低注触发后调高注收割 */
+    const bet = isFree ? (state.fsBet || currentBet()) : currentBet();
     if (!isFree && state.bank < bet) {
       state.auto = 0;
       msg('本金不足，先补充模拟筹码', 'lose');
@@ -516,12 +529,14 @@
     if (!isFree) {
       state.bank -= bet;
       saveBank();
+      if (LIFE) window.BJLifeBridge.persist(state.bank);   // 扣款即落盘，刷新不退注
       state.stats.spins++;
       state.stats.wagered += bet;
       addTurnover(bet);
       addJackpot(bet);
     } else {
       state.free--;
+      saveFs();
       state.stats.spins++;
     }
     state.spinning = true;
@@ -570,11 +585,15 @@
     if (res.scatter >= 3) {
       if (isFree) {
         state.free += 5;
+        state.stats.fs += 5;
+        saveFs();
         if (window.BJStats) window.BJStats.add('slot', { fs: 5 });
         msg(`<b>再触发 5 次免费游戏</b> · 剩余 ${state.free} 次`);
         showFsBanner();
       } else {
         state.free = 10;
+        state.fsBet = bet;
+        saveFs();
         state.stats.fs += 10;
         if (window.BJStats) window.BJStats.add('slot', { fs: 10 });
         msg('<b>FREE SPINS</b> · 10 次免费游戏，全奖 ×2');
@@ -589,15 +608,16 @@
     checkJackpot(bet);
 
     state.spinning = false;
+    if (state.free <= 0) { state.fsBet = 0; saveFs(); }
     updateSpinBtn();
     updateFsBanner();
 
     if (state.free > 0) {
-      setTimeout(() => { if (!state.spinning) spin(); }, state.turbo ? 420 : 900);
+      setTimeout(() => { if (!state.spinning && state.free > 0) spin(); }, state.turbo ? 420 : 900);
     } else if (state.auto > 0) {
       state.auto--;
       if (state.auto > 0) {
-        setTimeout(() => { if (!state.spinning) spin(); }, state.turbo ? 260 : 620);
+        setTimeout(() => { if (!state.spinning && state.auto > 0) spin(); }, state.turbo ? 260 : 620);
       } else {
         const ab = $('#autoBtn');
         if (ab) { ab.textContent = '自动'; ab.classList.remove('on'); }
@@ -706,6 +726,7 @@
   function bind() {
     $('#grpSel').addEventListener('change', e => {
       if (state.spinning) { e.target.value = state.group; return msg('转轮停止后再换集团'); }
+      if (state.free > 0) { e.target.value = state.group; return msg('免费游戏期间不能换集团'); }
       state.group = e.target.value;
       const first = CASINOS.findIndex(c => c.prog === state.group);
       state.venue = first < 0 ? 0 : first;
@@ -718,6 +739,7 @@
     });
     $('#venueSel').addEventListener('change', e => {
       if (state.spinning) { e.target.value = state.venue; return msg('转轮停止后再换场馆'); }
+      if (state.free > 0) { e.target.value = state.venue; return msg('免费游戏期间不能换场馆'); }
       state.venue = +e.target.value;
       state.group = venue().prog;
       prefs.venue = state.venue;
@@ -730,18 +752,20 @@
     });
     $('#betMinus').addEventListener('click', () => {
       if (state.spinning) return;
+      if (state.free > 0) return msg('免费游戏按触发注额结算，不能调注');
       state.betIdx = Math.max(0, state.betIdx - 1);
       prefs.betIdx = state.betIdx; saveJSON(PREF_KEY, prefs); renderBet();
     });
     $('#betPlus').addEventListener('click', () => {
       if (state.spinning) return;
+      if (state.free > 0) return msg('免费游戏按触发注额结算，不能调注');
       const lv = betLevels(machine());
       state.betIdx = Math.min(lv.length - 1, state.betIdx + 1);
       prefs.betIdx = state.betIdx; saveJSON(PREF_KEY, prefs); renderBet();
     });
     $('#spinBtn').addEventListener('click', () => {
-      if (state.spinning) { state.auto = 0; state.free = 0; updateSpinBtn(); updateFsBanner(); return; }
-      if (state.auto > 0 || state.free > 0) { state.auto = 0; state.free = 0; updateSpinBtn(); updateFsBanner(); msg('已停止自动旋转'); return; }
+      if (state.spinning) { state.auto = 0; state.free = 0; state.fsBet = 0; saveFs(); updateSpinBtn(); updateFsBanner(); return; }
+      if (state.auto > 0 || state.free > 0) { state.auto = 0; state.free = 0; state.fsBet = 0; saveFs(); updateSpinBtn(); updateFsBanner(); msg('已停止自动旋转'); return; }
       spin();
     });
     $('#autoBtn').addEventListener('click', () => {
@@ -808,8 +832,10 @@
       $('#fsBtn').textContent = document.fullscreenElement ? '退出全屏' : '全屏';
     });
     document.addEventListener('keydown', e => {
+      const tag = (document.activeElement && document.activeElement.tagName) || '';
+      if (e.key === 'Enter' && /BUTTON|SELECT|INPUT|TEXTAREA/.test(tag)) return;   // 交给原生 click，避免双触发
       if (e.key === 'Enter' && !state.spinning && !state.auto && !state.free) spin();
-      if (e.key === ' ' && !state.spinning) { e.preventDefault(); spin(); }
+      if (e.key === ' ' && !state.spinning && !state.auto && !state.free) { e.preventDefault(); spin(); }
     });
   }
 
@@ -831,7 +857,7 @@
     $('#payTitle').textContent = `${m.name} · ${m.en}`;
     $('#paySub').textContent = `${venue().name} · ${m.mode === 'ways' ? '243 WAYS' : m.lines + ' LINES'} · 理论 RTP ${effectiveRTP(m).toFixed(1)}% · 波动 ${m.vol}`;
     $('#payRule').innerHTML = `赔付按注额计（已按机台 RTP 校准，显示为校准后的实际赔率）：${m.mode === 'ways'
-      ? '243 ways 机台每条 way 的赔率见上表，实际派彩 = 单 way 赔率 × 命中 way 数。'
+      ? '243 ways 机台每条 way 的赔率见上表，实际派彩 = 单 way 赔率 × 命中 way 数 × 每转注额。'
       : `${m.lines} 线机台按「总注 ÷ ${m.lines}」为每条线注，上表赔率乘线注。`}
       免费游戏期间全部奖分 ×2，3 个彩金可再触发 +5 次。累积奖池由每注 2% 累积，触发概率极低，为独立事件。`;
   }
@@ -850,6 +876,14 @@
       if (typeof state.jp[k] !== 'number' || !isFinite(state.jp[k])) state.jp[k] = JP_SEED[k];
     });
     bind();
+    /* 恢复未完成的免费游戏（仅限同一机台） */
+    const fs = loadJSON(FS_KEY);
+    if (fs && fs.m === state.machineId && fs.free > 0) {
+      state.free = fs.free | 0;
+      state.fsBet = +fs.bet || currentBet();
+      updateFsBanner();
+      msg(`恢复免费游戏 · 剩余 ${state.free} 次 · 注额 ${fmt(state.fsBet)} MOP`);
+    }
     renderMachine();
     renderBank();
     updateSpinBtn();

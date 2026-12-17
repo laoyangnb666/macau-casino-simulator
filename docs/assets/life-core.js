@@ -426,6 +426,9 @@
     if (id === 'repay') {
       var pay = Math.max(0, Math.round(+opt.amount || 0));
       if (pay <= 0) return fail('请输入还款金额');
+      var owed = debtTotal(s);
+      if (owed <= 0) return fail('当前没有负债，无需还款');
+      if (pay > owed) pay = Math.round(owed);   /* 超额部分不扣现金 */
       if (pay > s.cash) return fail('现金不足，无法偿还这么多');
       s.cash -= pay;
       var left = pay;
@@ -476,8 +479,8 @@
     }
 
     if (id === 'rehab') {
-      if (s.cash < 30000) return fail('戒断疗程需要至少 30,000 MOP');
       var rfee = 60000;
+      if (s.cash < rfee) return fail('戒断疗程需要 ' + rfee.toLocaleString() + ' MOP');
       s.cash -= rfee;
       var drop = Math.round(25 * (o.eff.rehab || 1));
       s.addiction = clamp(s.addiction - drop, 0, 100);
@@ -590,6 +593,16 @@
     return { cash: s.cash, session: s.session };
   }
 
+  /* 下注扣款后立即落盘人生现金（防止开牌/转轮中刷新把注金退回），不计局数与输赢 */
+  function persistBank(bank) {
+    var s = load();
+    if (!s || s.ending) return null;
+    s.cash = money(+bank || 0);
+    if (s.session) s.session.bank = s.cash;
+    save(s);
+    return { cash: s.cash };
+  }
+
   /* 游戏内「补充筹码」= 高利贷：现金与负债同步增长 */
   function borrow(amount, label) {
     var s = load();
@@ -680,7 +693,7 @@
       id: 'breakup', w: 3,
       when: function (s) { return s.addiction > 65; },
       run: function (s) {
-        var lost = Math.round(s.cash * 0.15);
+        var lost = Math.round(Math.max(0, s.cash) * 0.15);
         s.cash -= lost;
         s.mood = clamp(s.mood - 15, 0, 100);
         return { title: '关系破裂', text: '对方带走了 ' + lost.toLocaleString() + ' MOP，也带走了你最后一点体面。' };
@@ -699,7 +712,7 @@
       id: 'health', w: 3,
       when: function (s) { return s.health < 35; },
       run: function (s) {
-        var cost = Math.min(s.cash, 60000);
+        var cost = Math.min(Math.max(0, s.cash), 60000);
         s.cash -= cost;
         s.health = clamp(s.health + 18, 0, 100);
         s.mood = clamp(s.mood - 4, 0, 100);
@@ -769,7 +782,7 @@
       when: function (s) { return origin(s).eff.raid && Math.random() < 0.14; },
       run: function (s) {
         var fine = 30000;
-        var pay = Math.min(s.cash, fine);
+        var pay = Math.min(Math.max(0, s.cash), fine);
         s.cash -= pay;
         if (fine - pay > 0) s.debts.push({ name: '罚款欠款', amount: fine - pay, rate: 0.02 });
         s.mood = clamp(s.mood - 8, 0, 100);
@@ -869,7 +882,7 @@
       },
       apply: function (s, i) {
         if (i === 0) {
-          var cost = Math.round(s.cash * 0.2);
+          var cost = Math.round(Math.max(0, s.cash) * 0.2);
           s.cash -= cost;
           if (Math.random() < 0.5) {
             s.addiction = clamp(s.addiction - 15, 0, 100);
@@ -880,7 +893,7 @@
           s.mood = clamp(s.mood - 12, 0, 100);
           return res('钱花了，人还是走了', '「你连挽留都只会用钱。」支出 ' + cost.toLocaleString() + ' MOP，心情 −12。', 'out');
         }
-        var cut = Math.round(s.cash * 0.35);
+        var cut = Math.round(Math.max(0, s.cash) * 0.35);
         s.cash -= cut;
         s.family.state = 'single'; s.family.kids = 0; s.family.months = 0;
         s.mood = clamp(s.mood - 15, 0, 100);
@@ -1236,8 +1249,10 @@
 
     s.debts.forEach(function (d) {
       var interest = Math.round(d.amount * d.rate);
-      d.amount += interest;
-      s.cash -= interest;
+      /* 利息优先用现金支付；付不起的部分才资本化进本金，避免双重计账 */
+      var paid = Math.min(Math.max(0, s.cash), interest);
+      s.cash -= paid;
+      if (interest - paid > 0) d.amount += interest - paid;
       rep.interest += interest;
       rep.lines.push({ k: 'out', txt: d.name + ' 利息', val: -interest });
     });
@@ -1252,7 +1267,8 @@
     if (s.career.lv < CAREER.length - 1 && s.career.exp >= careerNeed(s.career.lv) && s.health >= 25) {
       s.career.lv++;
       s.career.exp = 0;
-      s.income = Math.round(careerBase(s) * CAREER[s.career.lv].m);
+      /* 按职级倍率比例调整现有收入，保留跳槽加成等修正 */
+      s.income = Math.round(s.income * CAREER[s.career.lv].m / CAREER[s.career.lv - 1].m);
       s.mood = clamp(s.mood + 6, 0, 100);
       s.fame = clamp(s.fame + 2, 0, 100);
       rep.promo = { title: careerTitle(s), income: s.income };
@@ -1375,6 +1391,7 @@
     dex: dex, allEndings: allEndings, ach: ach, allAchs: allAchs,
     origin: origin, netWorth: netWorth, debtTotal: debtTotal, assetTotal: assetTotal,
     monthLabel: monthLabel, act: act, gambleOpen: gambleOpen, recordGamble: recordGamble,
+    persistBank: persistBank,
     borrow: borrow, session: session, endMonth: endMonth, finish: finish,
     careerTitle: careerTitle, careerNeed: careerNeed, familyLabel: familyLabel,
     familyCost: familyCost, loanLimit: loanLimit, resolveChoice: resolveChoice

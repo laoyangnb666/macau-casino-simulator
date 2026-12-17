@@ -178,7 +178,7 @@
     var o = L.origin(s);
     $('goalBox').innerHTML = '<b>本世目标 · GOAL</b>' + esc(o.goal) +
       '<div style="margin-top:6px;color:rgba(244,237,219,.42)">结局判定看净资产、赌瘾、健康与关键抉择。净资产 1 亿为「赌王传奇」，3000 万为「商业帝国」，' +
-      '完成戒断且赌瘾降到 8 以下可走「戒赌重生」，净资产跌破 -200 万会被破产清算。</div>';
+      '「戒赌重生」需完成戒断、赌瘾 ≤8、净资产 ≥100 万且活满 36 个月；净资产跌破 -200 万会被破产清算。</div>';
 
     var need = L.careerNeed(s.career.lv);
     var top = s.career.lv >= L.CAREER.length - 1;
@@ -224,7 +224,7 @@
     if (!list || !list.length) return;
     setTimeout(function () {
       toast('解锁成就：' + list.map(function (a) { return a.name; }).join(' / '), 'good');
-    }, 900);
+    }, 2600);
   }
 
   document.addEventListener('click', function (e) {
@@ -443,6 +443,7 @@
       return '<div class="rowitem debt"><div class="nm">' + esc(d.name) +
         '<small>月息 ' + (d.rate * 100).toFixed(1) + '%</small></div><b>' + fmt(d.amount) + '</b></div>';
     }).join('') : '<div class="empty">没有负债，保持住。</div>';
+    $('assetRepayBtn').disabled = s.ap <= 0 || !!s.ending || !!s.pending || !s.debts.length;
 
     $('buyList').innerHTML = L.ASSETS.map(function (a) {
       var down = a.id === 'car' || a.id === 'yacht' ? a.price : Math.round(a.price * 0.3);

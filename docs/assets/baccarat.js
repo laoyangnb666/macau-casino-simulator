@@ -78,8 +78,8 @@
   }
 
   /* ---------------- 本地状态 ---------------- */
-  const BANK_KEY = 'bac.bank.v1';
-  const PREF_KEY = 'bac.pref.v1';
+  const BANK_KEY = window.BJAuth ? BJAuth.key('bac.bank.v1') : 'bac.bank.v1';
+  const PREF_KEY = window.BJAuth ? BJAuth.key('bac.pref.v1') : 'bac.pref.v1';
   const bank = LIFE ? Math.max(0, window.BJLifeBridge.bank()) : loadNum(BANK_KEY, 200000);
   let prefs = loadJSON(PREF_KEY) || { venue: 0, room: 0, mode: 'comm', lucky6: false, last: null };
 
@@ -87,13 +87,13 @@
     const raw = localStorage.getItem(k);
     if (raw === null || raw === '') return d;
     const n = +raw;
-    return isFinite(n) && n > 0 ? n : d;
+    return isFinite(n) && n >= 0 ? n : d;
   }
   function loadJSON(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
   function saveNum(k, v) {
     /* 人生模式的台面余额属于人生存档，不写普通模式的本金键 */
     if (LIFE && k === BANK_KEY) return;
-    try { localStorage.setItem(k, String(Math.round(v))); } catch (e) {}
+    try { localStorage.setItem(k, String(Math.round(v * 100) / 100)); } catch (e) {}
   }
   function saveJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 
@@ -160,9 +160,11 @@
     const burn = burnCard.r >= 9 ? 10 : burnCard.r + 1;
     for (let i = 0; i < burn; i++) state.shoe.shift();
     state.discard += burn + 1;
+    /* 切牌位置：约 82%  penetration，余牌到切牌位即在本局结束后重洗 */
+    state.cutAt = Math.round(cfg.decks * 52 * (1 - (cfg.pen || 0.82)));
   }
   function ensureShoe(cfg) {
-    if (!state.shoe.length || state.shoe.length < 16) {
+    if (!state.shoe.length || state.shoe.length <= (state.cutAt || 16)) {
       if (state.shoe.length) state.shoeNo++;
       newShoe(cfg);
       renderShoe(cfg);
@@ -170,7 +172,7 @@
     }
     return false;
   }
-  function draw() { return state.shoe.shift(); }
+  function draw() { state.discard++; return state.shoe.shift(); }
 
   /* ---------------- 补牌规则 ---------------- */
   function playerDraws(pt) { return pt <= 5; }
@@ -228,7 +230,7 @@
     const sh = $('#shoeNo');
     if (sh) sh.textContent = '#' + String(state.shoeNo).padStart(3, '0');
     const info = $('#penInfo');
-    if (info) info.textContent = rem + ' 张';
+    if (info) info.textContent = state.discard + ' 张';
     const disc = $('#discardBar');
     if (disc) disc.style.height = Math.min(96, Math.max(4, state.discard / totalCards * 100)) + '%';
   }
@@ -312,24 +314,33 @@
   }
 
   /* ---------------- 大路 / 珠盘 ---------------- */
+  /* 标准大路：同结果向下延伸，到第 6 行或遇占用则向右转（长龙转弯） */
   function buildBigRoad(history) {
-    const cols = [];
+    const cells = [];
+    const used = new Set();
+    let c = 0, r = 0, prev = null, turned = false, pendingTies = 0, maxC = -1;
     history.forEach(h => {
       if (h.result === 'T') {
-        if (cols.length) {
-          const col = cols[cols.length - 1];
-          col[col.length - 1].ties = (col[col.length - 1].ties || 0) + 1;
-        }
+        if (cells.length) cells[cells.length - 1].ties++;
+        else pendingTies++;
         return;
       }
-      const last = cols[cols.length - 1];
-      if (!last || last[0].r !== h.result || last.length >= 6) {
-        cols.push([{ r: h.result, ties: 0 }]);
+      if (h.result !== prev) {
+        c = maxC + 1; r = 0; turned = false;
+      } else if (!turned && r < 5 && !used.has(c + ',' + (r + 1))) {
+        r++;
       } else {
-        last.push({ r: h.result, ties: 0 });
+        turned = true;
+        c++;
+        while (used.has(c + ',' + r)) c++;
       }
+      used.add(c + ',' + r);
+      maxC = Math.max(maxC, c);
+      cells.push({ c, r, r2: h.result, ties: pendingTies });
+      pendingTies = 0;
+      prev = h.result;
     });
-    return cols;
+    return cells;
   }
   function renderRoads() {
     const bead = $('#beadGrid');
@@ -338,17 +349,18 @@
       bead.innerHTML = last.map(h => {
         const cls = h.result === 'P' ? 'p' : h.result === 'B' ? 'b' : 't';
         const label = h.result === 'P' ? '闲' : h.result === 'B' ? '庄' : '和';
-        return `<span class="bead ${cls}" title="${label} ${h.pt}-${h.bt}">${label}</span>`;
+        const dots = (h.pp ? '<i class="pd pp" title="闲对"></i>' : '') + (h.bp ? '<i class="pd bp" title="庄对"></i>' : '');
+        return `<span class="bead ${cls}" title="${label} ${h.pt}-${h.bt}">${label}${dots}</span>`;
       }).join('') || '<span class="roadempty">尚无牌局</span>';
     }
     const road = $('#bigRoad');
     if (!road) return;
-    const cols = buildBigRoad(state.history.slice(-120));
-    road.innerHTML = cols.map((col, ci) => col.map((cell, ri) => {
-      const cls = cell.r === 'P' ? 'p' : 'b';
+    const cells = buildBigRoad(state.history.slice(-120));
+    road.innerHTML = cells.map(cell => {
+      const cls = cell.r2 === 'P' ? 'p' : 'b';
       const tie = cell.ties ? `<i class="tie-dot" title="和 ${cell.ties} 次"></i>` : '';
-      return `<div class="bcell" style="grid-row:${ri + 1};grid-column:${ci + 1}"><span class="bh ${cls}">${cell.r === 'P' ? '闲' : '庄'}</span>${tie}</div>`;
-    }).join('')).join('') || '<span class="roadempty">开牌后自动生成大路</span>';
+      return `<div class="bcell" style="grid-row:${cell.r + 1};grid-column:${cell.c + 1}"><span class="bh ${cls}">${cell.r2 === 'P' ? '闲' : '庄'}</span>${tie}</div>`;
+    }).join('') || '<span class="roadempty">开牌后自动生成大路</span>';
     const st = state.stats;
     const totalR = st.p + st.b + st.t;
     $('#roadMeta').textContent = `庄 ${st.b} · 闲 ${st.p} · 和 ${st.t}` + (totalR ? `（${fmt(Math.round(st.p / totalR * 100))}% / ${fmt(Math.round(st.b / totalR * 100))}% / ${fmt(Math.round(st.t / totalR * 100))}%）` : '');
@@ -373,6 +385,7 @@
   function repeatBets() {
     if (state.phase !== 'bet' || !state.lastBets) return;
     state.bets = { ...state.lastBets };
+    if (!tableCfg().lucky6) state.bets.l6 = 0;   // 换到未开幸运6的台不能沿用
     renderBets();
     msg('已重复上一局注码');
   }
@@ -397,6 +410,7 @@
     state.phase = 'dealing';
     state.bank -= stake;
     saveNum(BANK_KEY, state.bank);
+    if (LIFE) window.BJLifeBridge.persist(state.bank);   // 扣款即落盘，开牌中刷新不退注
     state.lastBets = { ...state.bets };
     renderBank();
     renderBets();
@@ -508,7 +522,7 @@
         } else {
           const profit = b.b * (1 - cfg.commission);
           ret += b.b + profit; net += profit; comm += b.b * cfg.commission;
-          parts.push(`庄赢 · 抽水 5%`);
+          parts.push(cfg.commission > 0 ? `庄赢 · 抽水 ${Math.round(cfg.commission * 100)}%` : '免佣台庄赢 · 赔 1:1');
         }
       } else if (result === 'T') { ret += b.b; }
       else net -= b.b;
@@ -618,6 +632,7 @@
 
   function bind() {
     $('#grpSel').addEventListener('change', e => {
+      if (state.phase !== 'bet') { e.target.value = state.group; return msg('开牌中不能改桌台设置'); }
       state.group = e.target.value;
       const first = CASINOS.findIndex(c => c.prog === state.group);
       state.venue = first < 0 ? 0 : first;
@@ -627,12 +642,14 @@
       state.mode = 'comm';
       saveJSON(PREF_KEY, prefs);
       state.shoe = [];
+      state.shoeNo++;
       renderVenueSelect();
       renderModeSelect();
       ensureShoe(tableCfg());
       renderSummary();
     });
     $('#venueSel').addEventListener('change', e => {
+      if (state.phase !== 'bet') { e.target.value = state.venue; return msg('开牌中不能改桌台设置'); }
       state.venue = +e.target.value;
       state.group = venue().prog;
       prefs.venue = state.venue;
@@ -641,6 +658,7 @@
       state.mode = 'comm';
       saveJSON(PREF_KEY, prefs);
       state.shoe = [];
+      state.shoeNo++;
       renderGroupSelect();
       renderModeSelect();
       ensureShoe(tableCfg());
@@ -648,12 +666,14 @@
       renderVenueSelect();
     });
     $('#roomSel').addEventListener('change', e => {
+      if (state.phase !== 'bet') { e.target.value = state.room; return msg('开牌中不能改桌台设置'); }
       state.room = +e.target.value;
       prefs.room = state.room;
       saveJSON(PREF_KEY, prefs);
       renderSummary();
     });
     $('#modeSel').addEventListener('change', e => {
+      if (state.phase !== 'bet') { e.target.value = state.mode; return msg('开牌中不能改桌台设置'); }
       state.mode = e.target.value;
       prefs.mode = state.mode;
       saveJSON(PREF_KEY, prefs);

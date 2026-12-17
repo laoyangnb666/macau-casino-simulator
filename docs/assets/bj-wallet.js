@@ -4,7 +4,7 @@
      { venue: 上次场馆下标, mem: {卡系ID: 会员数据}, orders: 兑换记录 }
    ============================================================ */
 (function () {
-  const KEY = 'bj.wallet.v1';
+  const KEY = window.BJAuth ? BJAuth.key('bj.wallet.v1') : 'bj.wallet.v1';
   /* 数据结构版本：老版本里积分可能被写坏（出现 1e31 级天文数字），
      升级到 2 时一次性清空会员数据与兑换记录，无需玩家手动清缓存 */
   const VERSION = 2;
